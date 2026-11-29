@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for the report! Please [search existing issues](https://github.com/vancevoj/neomantle/issues?q=is%3Aissue) first so we don't get duplicates.
 
-        Neo Mantle is a library, so most bugs show up through a mod that depends on it (e.g. Neo Tinkers). Please include that below.
+        Neo Mantle is a library, so most bugs show up through a mod that depends on it (e.g. Neo Tinkers'). Please include that below.
   - type: dropdown
     id: minecraft-version
     attributes:
