@@ -34,7 +34,9 @@ public enum NBTLoadable implements RecordLoadable<CompoundTag> {
   public CompoundTag convert(JsonElement element, String key, TypedMap context) {
     if (this == ALLOW_STRING && !element.isJsonObject()) {
       try {
-        return TagParser.parseTag(JsonHelper.DEFAULT_GSON.toJson(element));
+        // a string holds the NBT text as in Forge's CraftingHelper, writing it back as JSON would quote it again
+        String text = element.isJsonPrimitive() && element.getAsJsonPrimitive().isString() ? element.getAsString() : JsonHelper.DEFAULT_GSON.toJson(element);
+        return TagParser.parseTag(text);
       } catch (CommandSyntaxException e) {
         throw new JsonSyntaxException("Invalid NBT Entry: ", e);
       }

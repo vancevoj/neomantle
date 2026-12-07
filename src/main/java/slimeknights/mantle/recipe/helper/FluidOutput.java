@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.tags.TagKey;
@@ -210,7 +212,10 @@ public abstract class FluidOutput implements Supplier<FluidStack> {
           return FluidStack.EMPTY;
         }
         cachedResult = new FluidStack(preference.orElseThrow(), amount);
-        // TODO(neoport): FluidStack no longer takes legacy NBT; tag-preference fluid outputs with NBT lose that NBT
+        // NBT on a stack is stored as the custom data component since 1.20.5, same as stack outputs
+        if (nbt != null && !nbt.isEmpty()) {
+          cachedResult.set(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
+        }
       }
       return cachedResult;
     }
