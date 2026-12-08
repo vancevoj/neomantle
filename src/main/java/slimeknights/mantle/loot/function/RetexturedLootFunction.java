@@ -21,7 +21,7 @@ import java.util.Set;
  * Applies the data for a retextured block to the dropped item. No configuration needed.
  */
 @SuppressWarnings("WeakerAccess")
-public class RetexturedLootFunction extends LootItemConditionalFunction {
+public class RetexturedLootFunction extends LootItemConditionalFunction.ContextUser {
   /** Codec for this function */
   public static final MapCodec<RetexturedLootFunction> CODEC = RecordCodecBuilder.mapCodec(inst ->
     commonFields(inst).apply(inst, RetexturedLootFunction::new));
@@ -40,7 +40,7 @@ public class RetexturedLootFunction extends LootItemConditionalFunction {
   }
 
   @Override
-  public Set<ContextKey<?>> getReferencedContextParams() {
+  public Set<ContextKey<?>> getRequiredParams() {
     return Set.of(LootContextParams.BLOCK_ENTITY);
   }
 

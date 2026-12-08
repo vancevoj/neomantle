@@ -142,7 +142,7 @@ public class HTMLUtils {
     MutableObject<HtmlGroup> lastElement = new MutableObject<>(group);
 
     // add contents
-    component.visit((style, string) -> {
+    component.visitUnbounded((style, string) -> {
       HtmlGroup nested = lastElement.getValue();
       if (!style.equals(lastStyle.getValue())) {
         nested = applyStyle(style);

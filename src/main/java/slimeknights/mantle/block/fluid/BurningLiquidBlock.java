@@ -30,7 +30,7 @@ public class BurningLiquidBlock extends LiquidBlock {
 
   @Override
   protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
-    if (!entity.fireImmune() && entity.getFluidTypeHeight(this.fluid.getFluidType()) > 0) {
+    if (!entity.fireImmune() && entity.getFluidHeight(this.fluid) > 0) {
       entity.igniteForSeconds(burnTime);
       // damage is only dealt serverside since 1.21.2
       if (level instanceof ServerLevel serverLevel && entity.hurtServer(serverLevel, entity.damageSources().lava(), damage)) {

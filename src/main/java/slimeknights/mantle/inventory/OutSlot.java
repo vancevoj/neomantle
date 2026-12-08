@@ -8,7 +8,8 @@ import net.minecraft.world.item.ItemStack;
 public class OutSlot extends Slot {
 
   public OutSlot(Container inventoryIn, int index, int xPosition, int yPosition) {
-    super(inventoryIn, index, xPosition, yPosition);
+    // since 26.4 slots belong to a section
+    super(inventoryIn, index, xPosition, yPosition, Slot.Section.RESULT);
   }
 
   @Override

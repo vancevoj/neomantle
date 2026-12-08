@@ -59,7 +59,7 @@ public class ArrowButton extends Button {
   }
 
   @Override
-  protected void extractContents(GuiGraphicsExtractor graphics, int pMouseX, int pMouseY, float pPartialTick) {
+  protected void extractContents(GuiGraphicsExtractor graphics) {
     renderButton(graphics, bookData);
   }
 

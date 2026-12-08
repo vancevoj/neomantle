@@ -165,7 +165,7 @@ public abstract class BookElement {
 
     // render the tooltip, last tooltip requested in the frame wins as it is drawn on top
     // keep the gap after the first line that all multi line tooltips had on 1.21.1, 26.3 only adds it to item tooltips
-    graphics.setTooltipForNextFrameInternal(font, lines.stream().map(ClientTooltipComponent::create).collect(Collectors.toList()), mouseX, mouseY, pagePositioner(graphics.pose()), null, true, true);
+    graphics.setTooltipForNextFrameInternal(font, lines.stream().map(ClientTooltipComponent::create).collect(Collectors.toList()), mouseX, mouseY, pagePositioner(graphics.pose()), null, true, 1);
   }
 
   /**

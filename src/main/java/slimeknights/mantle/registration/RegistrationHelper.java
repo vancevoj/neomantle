@@ -58,8 +58,8 @@ public class RegistrationHelper {
   /** Registers a wood type to be injected into the atlas, should be called before client setup */
   public static void registerWoodType(WoodType type) {
     synchronized (WOOD_TYPES) {
+      // vanilla has no wood type registry since 26.4
       WOOD_TYPES.add(type);
-      WoodType.register(type);
     }
   }
 

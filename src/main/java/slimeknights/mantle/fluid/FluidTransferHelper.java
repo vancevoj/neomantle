@@ -27,7 +27,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
@@ -58,7 +58,7 @@ public class FluidTransferHelper {
 
   /** Gets the given sound from the fluid */
   public static SoundEvent getSound(FluidStack fluid, SoundAction action, SoundEvent fallback) {
-    SoundEvent event = fluid.getFluid().getFluidType().getSound(fluid, action);
+    SoundEvent event = fluid.getFluid().getSound(action);
     if (event == null) {
       return fallback;
     }
@@ -72,7 +72,8 @@ public class FluidTransferHelper {
 
   /** Gets the fill sound for a fluid */
   public static SoundEvent getFillSound(FluidStack fluid) {
-    return getSound(fluid, SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL);
+    // since 26.4 the fill sound is the vanilla pickup sound of the fluid
+    return fluid.getFluid().getPickupSound().orElse(SoundEvents.BUCKET_FILL);
   }
 
   /**
@@ -230,11 +231,11 @@ public class FluidTransferHelper {
       Fluid fluid = bucket.content;
       if (fluid != Fluids.EMPTY) {
         if (!world.isClientSide()) {
-          FluidStack fluidStack = new FluidStack(fluid, FluidType.BUCKET_VOLUME);
+          FluidStack fluidStack = new FluidStack(fluid, FluidInstance.BUCKET_VOLUME);
           // must empty the whole bucket
           boolean filled;
           try (Transaction transaction = Transaction.openRoot()) {
-            filled = handler.insert(FluidResource.of(fluidStack), FluidType.BUCKET_VOLUME, transaction) == FluidType.BUCKET_VOLUME;
+            filled = handler.insert(FluidResource.of(fluidStack), FluidInstance.BUCKET_VOLUME, transaction) == FluidInstance.BUCKET_VOLUME;
             if (filled) {
               transaction.commit();
             }
@@ -243,7 +244,7 @@ public class FluidTransferHelper {
             SoundEvent sound = getEmptySound(fluidStack);
             bucket.checkExtraContent(player, world, held, pos.relative(offset));
             world.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            player.sendOverlayMessage(Component.translatable(KEY_FILLED, COMMA_FORMAT.format(FluidType.BUCKET_VOLUME), fluidStack.getHoverName()));
+            player.sendOverlayMessage(Component.translatable(KEY_FILLED, COMMA_FORMAT.format(FluidInstance.BUCKET_VOLUME), fluidStack.getHoverName()));
             if (!player.isCreative()) {
               player.setItemInHand(hand, getEmptyBucket(held));
             }

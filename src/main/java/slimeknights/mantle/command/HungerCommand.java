@@ -50,7 +50,7 @@ public class HungerCommand {
       public void apply(FoodData food, int hunger, float saturation) {
         int foodLevel = Math.max(0, food.getFoodLevel() - hunger);
         food.setFoodLevel(foodLevel);
-        food.setSaturation(Mth.clamp(food.getSaturationLevel() - hunger * saturation * 2, 0, foodLevel));
+        food.setSaturation(Math.clamp(food.getSaturationLevel() - hunger * saturation * 2, 0, foodLevel));
       }
     };
 

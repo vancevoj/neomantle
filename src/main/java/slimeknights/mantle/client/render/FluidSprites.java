@@ -35,7 +35,7 @@ public record FluidSprites(TextureAtlasSprite still, TextureAtlasSprite flowing,
     net.minecraft.client.renderer.block.FluidModel model = FluidRenderer.getFluidModel(fluid);
     TextureAtlasSprite flowing;
     if (ClientInvertedFluidType.isInverted(fluid)) {
-      flowing = FluidRenderer.getBlockSprite(FluidTextureManager.getFlowingTexture(fluid.getFluidType()));
+      flowing = FluidRenderer.getBlockSprite(FluidTextureManager.getFlowingTexture(fluid));
     } else {
       flowing = model.flowingMaterial().sprite();
     }

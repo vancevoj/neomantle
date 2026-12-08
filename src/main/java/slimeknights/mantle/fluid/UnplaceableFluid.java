@@ -1,10 +1,9 @@
 package slimeknights.mantle.fluid;
 
-import lombok.AllArgsConstructor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
@@ -14,56 +13,32 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 import slimeknights.mantle.registration.FluidBuilder;
 
 import java.util.function.Supplier;
 
 /** Fluid with a bucket form, but no block form (hence no flowing) */
-@AllArgsConstructor
-public class UnplaceableFluid extends Fluid {
-  /** Forge fluid attributes builder */
-  private final Supplier<? extends FluidType> type;
-  /** Bucket form of the liquid, use a supplier to air if no bucket form */
+public class UnplaceableFluid extends Fluid implements TexturedFluid {
+  /** Bucket for fluids whose bucket is not registered by the builder, such as a vanilla item */
   @Nullable
   private final Supplier<? extends Item> bucket;
-  private final float explosionResistance;
   private final int tickRate;
 
   public UnplaceableFluid(FluidBuilder<?> builder) {
-    type = builder.getType();
-    bucket = builder.getBucket();
-    explosionResistance = builder.getExplosionResistance();
-    tickRate = builder.getTickRate();
-  }
-
-  @SuppressWarnings("unused")  // API
-  public UnplaceableFluid(Supplier<? extends FluidType> type, @Nullable Supplier<? extends Item> bucket) {
-    this(type, bucket, 100, 5);
-  }
-
-
-  @Override
-  protected float getExplosionResistance() {
-    return explosionResistance;
+    super(builder.build());
+    this.bucket = builder.getBucketKey() == null ? builder.getBucket() : null;
+    this.tickRate = builder.getTickRate();
+    FluidAttributes.register(this, builder.getProperties().attributes());
   }
 
   @Override
-  public FluidType getFluidType() {
-    return type.get();
+  public ResourceKey<Item> getBucket() {
+    return SimpleFlowingFluid.bucketKey(super.getBucket(), bucket);
   }
 
   @Override
-  public Item getBucket() {
-    if (bucket == null) {
-      return Items.AIR;
-    }
-    return bucket.get();
-  }
-
-  @Override
-  protected boolean canBeReplacedWith(FluidState state, BlockGetter world, BlockPos pos, Fluid fluid, Direction side) {
+  protected boolean canBeReplacedWith(FluidState state, BlockGetter world, BlockPos pos, FluidState other, Direction side) {
     return false;
   }
 
@@ -77,7 +52,6 @@ public class UnplaceableFluid extends Fluid {
     return Blocks.AIR.defaultBlockState();
   }
 
-
   /* Required methods */
 
   @Override
@@ -88,6 +62,11 @@ public class UnplaceableFluid extends Fluid {
   @Override
   public boolean isSource(FluidState state) {
     return true;
+  }
+
+  @Override
+  public boolean isFalling(FluidState state) {
+    return false;
   }
 
   @Override

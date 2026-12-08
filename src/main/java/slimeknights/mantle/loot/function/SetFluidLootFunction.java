@@ -1,5 +1,6 @@
 package slimeknights.mantle.loot.function;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -57,6 +58,9 @@ public class SetFluidLootFunction extends LootItemConditionalFunction {
     }
     return stack;
   }
+
+  @Override
+  protected void validateCustom(ValidationContext context) {}
 
   @Override
   public MapCodec<SetFluidLootFunction> codec() {

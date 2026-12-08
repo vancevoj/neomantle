@@ -2,9 +2,8 @@ package slimeknights.mantle.registration.adapter;
 
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid.Properties;
-import slimeknights.mantle.registration.DelayedSupplier;
+import net.minecraft.world.level.material.FlowingFluid;
+import slimeknights.mantle.fluid.SimpleFlowingFluid;
 import slimeknights.mantle.registration.FluidBuilder;
 
 import java.util.function.Function;
@@ -25,40 +24,24 @@ public class FluidRegistryAdapter extends RegistryAdapter<Fluid> {
   }
 
   /**
-   * Registers a new fluid with both still and flowing variants
-   * @param builder   Fluid properties builder, contains the fluid type and possible bucket form
-   * @param still     Still constructor
-   * @param flowing   Flowing constructor
-   * @param name      Fluid name
-   * @param <F>       Fluid type
-   * @return  Still fluid instance
+   * Registers a new flowing fluid. Since 26.4 still and flowing are one fluid, the source flag is part of the fluid state.
+   * @param builder      Fluid builder, contains the properties and possible bucket and block forms
+   * @param constructor  Fluid constructor
+   * @param name         Fluid name
+   * @param <F>          Fluid type
+   * @return  Fluid instance
    */
-  public <F extends BaseFlowingFluid> F register(FluidBuilder<?> builder, Function<Properties, F> still, Function<Properties,F> flowing, String name) {
-    // have to create still and flowing later, as the props need these suppliers
-    DelayedSupplier<Fluid> stillDelayed = new DelayedSupplier<>();
-    DelayedSupplier<Fluid> flowingDelayed = new DelayedSupplier<>();
-
-    // create props with the suppliers
-    Properties props = builder.build(builder.getType(), stillDelayed, flowingDelayed);
-
-    // create fluids now that we have props
-    // TODO: should we be using holders?
-    F stillFluid = register(still.apply(props), name);
-    stillDelayed.setSupplier(() -> stillFluid);
-    F flowingFluid = register(flowing.apply(props), "flowing_" + name);
-    flowingDelayed.setSupplier(() -> flowingFluid);
-
-    // return the final nice object
-    return stillFluid;
+  public <F extends FlowingFluid> F register(FluidBuilder<?> builder, Function<FluidBuilder<?>, F> constructor, String name) {
+    return register(constructor.apply(builder), name);
   }
 
   /**
-   * Registers a fluid using default constructors
+   * Registers a fluid using the default constructor
    * @param builder  Fluid builder
    * @param name     Fluid name
-   * @return  Still fluid
+   * @return  Fluid instance
    */
-  public BaseFlowingFluid register(FluidBuilder<?> builder, String name) {
-    return register(builder, BaseFlowingFluid.Source::new, BaseFlowingFluid.Flowing::new, name);
+  public SimpleFlowingFluid register(FluidBuilder<?> builder, String name) {
+    return register(builder, SimpleFlowingFluid::new, name);
   }
 }

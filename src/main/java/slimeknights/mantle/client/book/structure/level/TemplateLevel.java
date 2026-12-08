@@ -82,7 +82,7 @@ public class TemplateLevel extends Level implements BlockAndTintGetter {
     super(
       new FakeLevelData(), Level.OVERWORLD, parent.registryAccess(),
       parent.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD),
-      true, false, 0, 0
+      true, 0
     );
     this.parent = parent;
     this.chunkSource = new TemplateChunkSource(blocks, this, shouldShow);
@@ -102,7 +102,7 @@ public class TemplateLevel extends Level implements BlockAndTintGetter {
                       ExplosionInteraction interactionType, ParticleOptions smallExplosionParticles, ParticleOptions largeExplosionParticles,
                       WeightedList<ExplosionParticleInfo> blockParticles, Holder<SoundEvent> explosionSound) {}
 
-  @Override
+  /** Debug stats of the chunk source, the vanilla method is gone since 26.4 */
   public String gatherChunkSourceStats() {
     return chunkSource.gatherStats();
   }
@@ -236,7 +236,7 @@ public class TemplateLevel extends Level implements BlockAndTintGetter {
 
   @Nonnull
   @Override
-  public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
+  public Holder<Biome> getUncachedBiome(int x, int y, int z) {
     return registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
   }
 

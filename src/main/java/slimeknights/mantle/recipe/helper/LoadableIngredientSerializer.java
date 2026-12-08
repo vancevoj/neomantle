@@ -24,7 +24,7 @@ public record LoadableIngredientSerializer<T extends ICustomIngredient>(RecordLo
   public StreamCodec<RegistryFriendlyByteBuf,T> streamCodec() {
     return StreamCodec.of(
       (buf, val) -> loadable.encode(buf, val),
-      buf -> loadable.decode(buf, TypedMapBuilder.builder().put(ContextKey.REGISTRIES, buf.registryAccess()).build()));
+      buf -> loadable.decode(buf, ContextKey.withRegistries(TypedMapBuilder.builder(), buf).build()));
   }
 
   /** Builds the ingredient type for registration */

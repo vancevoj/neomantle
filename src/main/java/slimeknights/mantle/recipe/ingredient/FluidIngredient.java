@@ -234,7 +234,7 @@ public abstract class FluidIngredient implements IAmLoadable {
     @SuppressWarnings("deprecation")  // its a perfectly reasonable method to use mojang
     @Override
     public boolean test(Fluid fluid) {
-      return fluid.is(tag);
+      return fluid.builtInRegistryHolder().is(tag);
     }
 
     @Override

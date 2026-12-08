@@ -43,7 +43,7 @@ public record CodecLoadable<T>(DynamicOps<Tag> ops, Codec<T> codec) implements L
   /** Gets the ops to use for the given buffer, adding registry access if available */
   private DynamicOps<Tag> networkOps(FriendlyByteBuf buffer) {
     if (!(ops instanceof RegistryOps<Tag>) && buffer instanceof RegistryFriendlyByteBuf registryBuffer) {
-      return registryBuffer.registryAccess().createSerializationContext(ops);
+      return RegistryOps.create(ops, registryBuffer.registries());
     }
     return ops;
   }

@@ -56,7 +56,7 @@ public class EntityTypeDeferredRegister extends DeferredRegisterWrapper<EntityTy
   public <T extends Mob> EntityObject<T> registerWithEgg(String name, Supplier<EntityType.Builder<T>> sup, UnaryOperator<Item.Properties> eggProps) {
     DeferredHolder<EntityType<?>, EntityType<T>> object = register(name, sup);
     // entity types register before items, so the type is available when the egg is constructed
-    return new EntityObject<>(object, itemRegistry.register(name + "_spawn_egg", id -> new SpawnEggItem(RegistrationHelper.itemProperties(id, eggProps).spawnEgg(object.get()))));
+    return new EntityObject<>(object, itemRegistry.register(name + "_spawn_egg", id -> new SpawnEggItem(RegistrationHelper.itemProperties(id, eggProps).spawns(object.get()))));
   }
 
   /**

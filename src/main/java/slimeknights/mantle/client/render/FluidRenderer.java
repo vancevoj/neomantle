@@ -1,5 +1,6 @@
 package slimeknights.mantle.client.render;
 
+import slimeknights.mantle.fluid.FluidAttributes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -86,7 +87,7 @@ public class FluidRenderer {
    * @return  Packed light
    */
   public static int getFluidLight(int light, FluidStack fluid) {
-    return withBlockLight(light, fluid.getFluid().getFluidType().getLightLevel(fluid));
+    return withBlockLight(light, fluid.getFluid().getLightEmission());
   }
 
   /* Fluid cuboids */
@@ -456,7 +457,7 @@ public class FluidRenderer {
    * @return  True if the fluid fills from the top
    */
   public static boolean shouldFlip(FluidStack fluid, boolean flipGas) {
-    return flipGas && fluid.getFluid().getFluidType().isLighterThanAir();
+    return flipGas && FluidAttributes.isLighterThanAir(fluid);
   }
 
   /**

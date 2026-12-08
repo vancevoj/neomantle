@@ -30,14 +30,14 @@ public class MobEffectLiquidBlock extends LiquidBlock {
 
   @Override
   protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
-    if (entity.getFluidTypeHeight(this.fluid.getFluidType()) > 0 && entity instanceof LivingEntity living) {
+    if (entity.getFluidHeight(this.fluid) > 0 && entity instanceof LivingEntity living) {
       living.addEffect(this.effect.get());
     }
   }
 
   /** Checks if the entity is standing in this fluid and it applies the given effect */
   private boolean appliesWhileInside(LivingEntity living, Holder<MobEffect> effect) {
-    return living.getFluidTypeHeight(this.fluid.getFluidType()) > 0 && this.effect.get().is(effect);
+    return living.getFluidHeight(this.fluid) > 0 && this.effect.get().is(effect);
   }
 
   /**

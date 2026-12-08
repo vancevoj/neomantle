@@ -6,7 +6,10 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -101,7 +104,7 @@ public class EntityIngredientRenderer implements IIngredientRenderer<EntityIngre
               scale = size / Math.max(height, width);
             }
             // the entity anchors at the bottom center of the box. mouseX/mouseY at the bottom center give a forward-facing entity
-            InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x0, y0, x1, y1, Math.max(1, (int)(scale * poseScale)), 0.0F, (x0 + x1) / 2f, y1, livingEntity);
+            EntityPortraitWidget.renderEntityInInventoryFollowsAngle(graphics, x0, y0, x1, y1, Math.max(1, (int)(scale * poseScale)), 0.0F, 0.0F, 0.0F, portraitState(livingEntity));
             return;
           } catch (Exception e) {
             Mantle.logger.error("Error drawing entity " + BuiltInRegistries.ENTITY_TYPE.getKey(type), e);
@@ -141,5 +144,20 @@ public class EntityIngredientRenderer implements IIngredientRenderer<EntityIngre
     if (flag.isAdvanced()) {
       tooltip.add(Component.literal(Loadables.ENTITY_TYPE.getString(type)).withStyle(ChatFormatting.DARK_GRAY));
     }
+  }
+
+  /** Creates the render state for an entity portrait, same as the private vanilla helper in {@link EntityPortraitWidget} */
+  private static EntityRenderState portraitState(Entity entity) {
+    EntityRenderer<? super Entity, ?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+    EntityRenderState state = renderer.createRenderState(entity, 1.0F);
+    state.shadowPieces.clear();
+    state.outlineColor = 0;
+    if (state instanceof LivingEntityRenderState living) {
+      living.boundingBoxWidth = living.boundingBoxWidth / living.scale;
+      living.boundingBoxHeight = living.boundingBoxHeight / living.scale;
+      living.eyeHeight = living.eyeHeight / living.scale;
+      living.scale = 1.0F;
+    }
+    return state;
   }
 }

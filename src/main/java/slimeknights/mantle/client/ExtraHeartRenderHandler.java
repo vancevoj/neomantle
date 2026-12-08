@@ -100,14 +100,13 @@ public class ExtraHeartRenderHandler implements GuiLayer {
   /**
    * Renders the custom health bar as a replacement for the vanilla {@code PLAYER_HEALTH} GUI layer.
    * @param graphics      Graphics instance
-   * @param deltaTracker  Frame delta tracker
    */
   @Override
-  public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+  public void render(GuiGraphicsExtractor graphics) {
     HeartRenderer renderer = Config.HEART_RENDERER.get();
     if (renderer == HeartRenderer.DISABLE) {
       // the wrapped vanilla layer does its own visibility checks
-      this.vanillaLayer.render(graphics, deltaTracker);
+      this.vanillaLayer.render(graphics);
       return;
     }
     // ensure its visible: hud shown, survival-style gamemode, and a player camera (mirrors vanilla's survivalVisible check)

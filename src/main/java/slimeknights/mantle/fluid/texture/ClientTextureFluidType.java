@@ -11,8 +11,8 @@ import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
+import net.minecraft.world.level.material.Fluid;
 import org.joml.Vector4f;
 import slimeknights.mantle.client.render.FluidRenderer;
 import slimeknights.mantle.fluid.texture.FluidTexture.FogShape;
@@ -20,16 +20,16 @@ import slimeknights.mantle.fluid.texture.FluidTexture.FogShape;
 import javax.annotation.Nullable;
 
 /**
- * Implementation of {@link IClientFluidTypeExtensions} using {@link FluidTexture}.
+ * Implementation of {@link IClientFluidExtensions} using {@link FluidTexture}.
  * <p>
  * 26.3: client extensions only handle the camera overlay and fog. Textures and tint are part of the vanilla fluid model,
  * created by {@link FluidTextureManager#createModel(net.minecraft.world.level.material.Fluid)}. Register this with
  * {@link net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent}; Mantle registers it automatically
- * for every {@link slimeknights.mantle.fluid.TextureFluidType} without another extension.
+ * for every {@link slimeknights.mantle.fluid.TexturedFluid} without another extension.
  */
 @RequiredArgsConstructor
-public class ClientTextureFluidType implements IClientFluidTypeExtensions {
-  protected final FluidType type;
+public class ClientTextureFluidType implements IClientFluidExtensions {
+  protected final Fluid type;
   /** Fluid color used to compute the cached fog multipliers, to detect resource reloads */
   private int lastFogColor = -1;
   /** Cached fog color multipliers */

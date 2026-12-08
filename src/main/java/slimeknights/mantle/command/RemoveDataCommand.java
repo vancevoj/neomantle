@@ -6,7 +6,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -42,21 +45,22 @@ public class RemoveDataCommand {
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
     subCommand
       .then(Commands.literal("structure_set")
-        .then(Commands.argument("id", ResourceKeyArgument.key(Registries.STRUCTURE_SET))
+        .then(Commands.argument("id", IdentifierArgument.id()).suggests(suggestKeys(Registries.STRUCTURE_SET))
           .executes(RemoveDataCommand::removeStructureSet)))
       .then(Commands.literal("biome_modifier")
-        .then(Commands.argument("id", ResourceKeyArgument.key(BIOME_MODIFIERS))
+        .then(Commands.argument("id", IdentifierArgument.id()).suggests(suggestKeys(BIOME_MODIFIERS))
           .executes(RemoveDataCommand::removeBiomeModifier)));
   }
 
-  /** Fetches a resource key for the given registry */
-  @SuppressWarnings({"CastCanBeRemovedNarrowingVariableType", "unchecked"})
+  /** Suggests the keys of the given registry, asking the server since 26.4 */
+  private static SuggestionProvider<CommandSourceStack> suggestKeys(ResourceKey<? extends Registry<?>> registry) {
+    return SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggestResource(
+      server.registryAccess().lookup(registry).map(lookup -> lookup.listElementIds().map(ResourceKey::identifier)).orElse(java.util.stream.Stream.empty()), builder));
+  }
+
+  /** Fetches a resource key for the given registry. The vanilla resource key argument is gone since 26.4, the argument is a plain ID. */
   private static <T> ResourceKey<T> getResourceKey(CommandContext<CommandSourceStack> context, String name, ResourceKey<Registry<T>> registry) throws CommandSyntaxException {
-    ResourceKey<?> key = context.getArgument(name, ResourceKey.class);
-    if (key.isFor(registry)) {
-      return (ResourceKey<T>) key;
-    }
-    throw INVALID_REGISTRY.create(key.toString(), registry.identifier().toString());
+    return ResourceKey.create(registry, IdentifierArgument.getId(context, name));
   }
 
   /** Empties the given structure set */

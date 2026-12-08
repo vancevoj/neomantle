@@ -3,24 +3,30 @@ package slimeknights.mantle.registration;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.FluidType;
+import slimeknights.mantle.fluid.FluidProperties;
 
 import javax.annotation.Nullable;
 import java.util.function.Supplier;
 
 /**
- * Fluid properties' builder class, since the Forge one requires too many suppliers that we do not have access to yet
+ * Fluid builder. Since 26.4 a fluid is one registry entry configured through {@link Fluid.Properties}, NeoForge's fluid types
+ * are gone, so this collects the {@link FluidProperties} along with the bucket, block and flow settings.
  */
 @Getter
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public class FluidBuilder<T extends FluidBuilder<T>> {
-  protected Supplier<? extends FluidType> type;
+  /** Fluid properties, see {@link #properties(FluidProperties)} */
+  protected FluidProperties properties = FluidProperties.create();
+  /** Bucket item, if any */
   @Nullable
   protected Supplier<? extends Item> bucket;
+  /** Registry key of the bucket when the builder registers it, as fluids are created before items */
+  @Nullable
+  protected ResourceKey<Item> bucketKey;
   @Nullable
   protected Supplier<? extends LiquidBlock> block;
   private int slopeFindDistance = 4;
@@ -29,9 +35,9 @@ public class FluidBuilder<T extends FluidBuilder<T>> {
   private int tickRate = 5;
 
   /** Creates a new builder instance */
-  public static FluidBuilder<?> create(Supplier<? extends FluidType> type) {
+  public static FluidBuilder<?> create(FluidProperties properties) {
     FluidBuilder<?> builder = new FluidBuilder<>();
-    builder.type = type;
+    builder.properties = properties;
     return builder;
   }
 
@@ -39,6 +45,12 @@ public class FluidBuilder<T extends FluidBuilder<T>> {
   @SuppressWarnings("unchecked")
   private T self() {
     return (T) this;
+  }
+
+  /** Sets the fluid properties */
+  public T properties(FluidProperties properties) {
+    this.properties = properties;
+    return self();
   }
 
   /** Sets the supplier for the bucket */
@@ -81,18 +93,14 @@ public class FluidBuilder<T extends FluidBuilder<T>> {
   }
 
   /**
-   * Builds Forge fluid properties from this builder
-   * @param still    Still fluid supplier
-   * @param flowing  Flowing supplier
-   * @return  Forge fluid properties
+   * Builds the vanilla fluid properties from this builder
+   * @return  Fluid properties for the fluid constructor
    */
-  public BaseFlowingFluid.Properties build(Supplier<? extends FluidType> type, Supplier<? extends Fluid> still, Supplier<? extends Fluid> flowing) {
-    return new BaseFlowingFluid.Properties(type, still, flowing)
-        .slopeFindDistance(this.slopeFindDistance)
-        .levelDecreasePerBlock(this.levelDecreasePerBlock)
-        .explosionResistance(this.explosionResistance)
-        .tickRate(this.tickRate)
-        .block(this.block)
-        .bucket(this.bucket);
+  public Fluid.Properties build() {
+    Fluid.Properties props = Fluid.Properties.of().explosionResistance(this.explosionResistance);
+    if (this.bucketKey != null) {
+      props.bucketItem(this.bucketKey);
+    }
+    return properties.apply(props);
   }
 }

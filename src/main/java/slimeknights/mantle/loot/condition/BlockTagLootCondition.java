@@ -1,5 +1,6 @@
 package slimeknights.mantle.loot.condition;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
@@ -16,7 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /** Variant of {@link net.minecraft.world.level.storage.loot.predicates.MatchBlock} that allows using a tag for block type instead of a block */
-public record BlockTagLootCondition(TagKey<Block> tag, Optional<StatePropertiesPredicate> properties) implements LootItemCondition {
+public record BlockTagLootCondition(TagKey<Block> tag, Optional<StatePropertiesPredicate> properties) implements LootItemCondition.ContextUser {
   /** Codec for this condition */
   public static final MapCodec<BlockTagLootCondition> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
     TagKey.codec(Registries.BLOCK).fieldOf("tag").forGetter(BlockTagLootCondition::tag),
@@ -28,7 +29,7 @@ public record BlockTagLootCondition(TagKey<Block> tag, Optional<StatePropertiesP
   }
 
   public BlockTagLootCondition(TagKey<Block> tag, StatePropertiesPredicate.Builder builder) {
-    this(tag, builder.build());
+    this(tag, Optional.of(builder.build()));
   }
 
   @Override
@@ -38,9 +39,12 @@ public record BlockTagLootCondition(TagKey<Block> tag, Optional<StatePropertiesP
   }
 
   @Override
-  public Set<ContextKey<?>> getReferencedContextParams() {
+  public Set<ContextKey<?>> requiredContextParams() {
     return Set.of(LootContextParams.BLOCK_STATE);
   }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   @Override
   public MapCodec<BlockTagLootCondition> codec() {

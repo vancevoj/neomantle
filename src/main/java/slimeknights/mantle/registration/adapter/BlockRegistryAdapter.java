@@ -151,9 +151,9 @@ public class BlockRegistryAdapter extends EnumRegistryAdapter<Block> {
    * @return Wood object
    */
   public WoodBlockObject registerWood(String name, Function<WoodVariant,BlockBehaviour.Properties> behaviorCreator) {
-    BlockSetType setType = new BlockSetType(resourceName(name));
+    // since 26.4 block set types have no name, they only hold the behavior and sounds, wood uses the default wood set
+    BlockSetType setType = BlockSetType.DEFAULT_WOOD;
     WoodType woodType = new WoodType(resourceName(name), setType);
-    BlockSetType.register(setType);
     RegistrationHelper.registerWoodType(woodType);
 
     // planks

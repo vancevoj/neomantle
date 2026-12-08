@@ -10,6 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.common.conditions.ICondition.IContext;
@@ -70,6 +71,15 @@ public class ContextKey<T> implements Key<T> {
       }
     }
     return builder;
+  }
+
+  /** Adds the registry access of a packet buffer to the builder. Since 26.4 buffers hold holder getters rather than a registry access. */
+  public static TypedMapBuilder withRegistries(TypedMapBuilder builder, RegistryFriendlyByteBuf buffer) {
+    HolderGetter.Provider registries = buffer.registries();
+    if (registries instanceof HolderLookup.Provider lookup) {
+      builder.put(REGISTRIES, lookup);
+    }
+    return builder.put(REGISTRY_OPS, RegistryOps.create(JsonOps.INSTANCE, registries));
   }
 
   /** Creates a context from the given ops, containing registry access if the ops are {@link RegistryOps}. */

@@ -16,7 +16,7 @@ public class WrapperSlot extends Slot {
   public final Slot parent;
 
   public WrapperSlot(Slot slot) {
-    super(slot.container, slot.getSlotIndex(), slot.x, slot.y);
+    super(slot.container, slot.getSlotIndex(), slot.x, slot.y, slot.getSection());
     this.parent = slot;
   }
 

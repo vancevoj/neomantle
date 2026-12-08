@@ -1,5 +1,6 @@
 package slimeknights.mantle.fluid.texture;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import lombok.AllArgsConstructor;
@@ -9,7 +10,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import slimeknights.mantle.client.model.TextureColorHelper;
 import slimeknights.mantle.data.loadable.common.ColorLoadable;
@@ -161,7 +162,7 @@ public final class FluidTexture {
   @RequiredArgsConstructor
   public static class Builder {
 
-    private final FluidType fluid;
+    private final Fluid fluid;
     /**
      * Base path, make sure to include the trailing "_" or "/"
      */
@@ -193,7 +194,7 @@ public final class FluidTexture {
      * @return Builder instance
      */
     public Builder wrapId(String prefix, String suffix, boolean overlay, boolean camera) {
-      return textures(JsonHelper.wrap(Objects.requireNonNull(NeoForgeRegistries.FLUID_TYPES.getKey(fluid)), prefix, suffix), overlay, camera);
+      return textures(JsonHelper.wrap(Objects.requireNonNull(BuiltInRegistries.FLUID.getKey(fluid)), prefix, suffix), overlay, camera);
     }
 
     /**
