@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import slimeknights.mantle.data.loadable.common.StackComponents;
 import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.data.loadable.field.LoadableField;
 import slimeknights.mantle.data.loadable.primitive.StringLoadable;
@@ -150,7 +151,8 @@ public class LoadableRecipeSerializer<T extends Recipe<?>> implements LoggingRec
         // derives a stable synthetic id from the json contents. this gives required context fields (ID, SERIALIZER,
         // TYPE, TYPED_SERIALIZER) a non-null value, keeping recipes that require them loading 1:1 with the original.
         TypedMap context = contextBuilder != null ? contextBuilder.apply(json) : TypedMap.EMPTY;
-        return DataResult.success(loadable.deserialize(json, context));
+        // registry access lets stacks resolve every component, such as enchantments, see StackComponents
+        return DataResult.success(StackComponents.withRegistries(ops, () -> loadable.deserialize(json, context)));
       } catch (RuntimeException e) {
         return DataResult.error(e::getMessage);
       }
@@ -160,7 +162,10 @@ public class LoadableRecipeSerializer<T extends Recipe<?>> implements LoggingRec
     public <O> RecordBuilder<O> encode(T input, DynamicOps<O> ops, RecordBuilder<O> prefix) {
       try {
         JsonObject json = new JsonObject();
-        loadable.serialize(input, json);
+        StackComponents.withRegistries(ops, () -> {
+          loadable.serialize(input, json);
+          return null;
+        });
         for (Entry<String,JsonElement> entry : json.entrySet()) {
           prefix.add(entry.getKey(), JsonOps.INSTANCE.convertTo(ops, entry.getValue()));
         }

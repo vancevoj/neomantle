@@ -3,6 +3,7 @@ package slimeknights.mantle.data.loadable.common;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.netty.handler.codec.EncoderException;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -97,6 +98,17 @@ public class ItemStackLoadable {
     return data != null && !data.isEmpty();
   }
 
+  /**
+   * Makes an item stack from JSON NBT, which is written the 1.20.1 way: vanilla data such as potions or enchantments
+   * becomes components, the rest custom data. See {@link StackComponents}.
+   */
+  private static ItemStack makeLegacyStack(Item item, int count, @Nullable CompoundTag nbt) {
+    if (item == Items.AIR || count == 0) {
+      return ItemStack.EMPTY;
+    }
+    return StackComponents.legacyItem(item, count, nbt, StackComponents.currentRegistries());
+  }
+
   /** Creates a non-empty variant of the loadable */
   public static Loadable<ItemStack> notEmpty(Loadable<ItemStack> loadable) {
     return loadable.validate(NOT_EMPTY);
@@ -123,7 +135,15 @@ public class ItemStackLoadable {
       if (this == READ_COUNT) {
         count = COUNT.get(json, context);
       }
-      return makeStack(ITEM.get(json, context), count, NBT.get(json, context));
+      ItemStack stack = makeLegacyStack(ITEM.get(json, context), count, NBT.get(json, context));
+      // components other than custom data, written by newer Neo Mantle; older versions ignore the key
+      if (json.has("components") && !stack.isEmpty()) {
+        DataComponentPatch components = StackComponents.fromJson(json.get("components"));
+        if (components != null) {
+          stack.applyComponents(components);
+        }
+      }
+      return stack;
     }
 
     @Override
@@ -133,6 +153,10 @@ public class ItemStackLoadable {
         COUNT.serialize(stack, json);
       }
       NBT.serialize(stack, json);
+      JsonElement components = StackComponents.toJson(stack);
+      if (components != null) {
+        json.add("components", components);
+      }
     }
 
 
@@ -148,7 +172,7 @@ public class ItemStackLoadable {
 
     @Override
     public JsonElement serialize(ItemStack stack) {
-      if ((this == FIXED_COUNT || stack.getCount() == 1) && !hasTag(stack)) {
+      if ((this == FIXED_COUNT || stack.getCount() == 1) && !hasTag(stack) && !StackComponents.hasComponents(stack)) {
         return OPTIONAL_ITEM.serialize(stack);
       }
       return RecordLoadable.super.serialize(stack);
@@ -164,9 +188,14 @@ public class ItemStackLoadable {
       if (this == READ_COUNT) {
         count = COUNT.decode(buffer, context);
       }
-      // NBT is stored as the custom data component since 1.20.5
+      // NBT is stored as the custom data component since 1.20.5, other components ride along inside it
       CompoundTag nbt = buffer.readNbt();
-      return makeStack(item, count, nbt);
+      DataComponentPatch components = StackComponents.fromPacket(nbt, buffer);
+      ItemStack stack = makeStack(item, count, nbt);
+      if (components != null && !stack.isEmpty()) {
+        stack.applyComponents(components);
+      }
+      return stack;
     }
 
     @Override
@@ -175,7 +204,7 @@ public class ItemStackLoadable {
       if (this == READ_COUNT) {
         COUNT.encode(buffer, stack);
       }
-      buffer.writeNbt(getTag(stack));
+      buffer.writeNbt(StackComponents.toPacket(stack, buffer));
     }
   }
 }
