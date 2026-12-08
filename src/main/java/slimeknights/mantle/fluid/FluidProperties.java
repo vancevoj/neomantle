@@ -42,7 +42,8 @@ public class FluidProperties {
   @Nullable
   private PathType adjacentPathType = PathType.WATER_BORDER;
   private double itemMovementMultiplier = 0.99;
-  private float drag = 1;
+  private double flowScale = 0.014;
+  private float drag = 0.8f;
   private float fallDistanceMultiplier = 0;
   private FogType fogType = FogType.NONE;
 
@@ -155,6 +156,12 @@ public class FluidProperties {
     return this;
   }
 
+  /** Sets how strongly the flow of the fluid pushes entities, water is 0.014, lava 0.0023 */
+  public FluidProperties motionScale(double motionScale) {
+    this.flowScale = motionScale;
+    return this;
+  }
+
   /** Sets how much the fluid slows entities, water is 0.8, lava 0.5 */
   public FluidProperties drag(float drag) {
     this.drag = drag;
@@ -171,16 +178,6 @@ public class FluidProperties {
   public FluidProperties fogType(FogType fogType) {
     this.fogType = fogType;
     return this;
-  }
-
-  /**
-   * Old NeoForge setting for how strongly the fluid pushes entities. Since 26.4 fluids slow entities through {@link #drag(float)},
-   * so this keeps the old lava like value as lava drag.
-   * @deprecated use {@link #drag(float)}
-   */
-  @Deprecated
-  public FluidProperties motionScale(double motionScale) {
-    return drag(0.5f);
   }
 
   /**
@@ -214,6 +211,11 @@ public class FluidProperties {
 
   public int getLightLevel() {
     return lightLevel;
+  }
+
+  /** How strongly the flow pushes entities, see {@link Fluid#getFlowScale(net.minecraft.world.level.Level)} */
+  public double getFlowScale() {
+    return flowScale;
   }
 
   /** Gets the attributes Mantle keeps for the fluid */

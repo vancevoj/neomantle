@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,12 +25,19 @@ public class UnplaceableFluid extends Fluid implements TexturedFluid {
   @Nullable
   private final Supplier<? extends Item> bucket;
   private final int tickRate;
+  private final double flowScale;
 
   public UnplaceableFluid(FluidBuilder<?> builder) {
     super(builder.build());
     this.bucket = builder.getBucketKey() == null ? builder.getBucket() : null;
     this.tickRate = builder.getTickRate();
+    this.flowScale = builder.getProperties().getFlowScale();
     FluidAttributes.register(this, builder.getProperties().attributes());
+  }
+
+  @Override
+  public double getFlowScale(Level level) {
+    return flowScale;
   }
 
   @Override

@@ -75,7 +75,7 @@ public class MantleBlockEntity extends BlockEntity {
   }
 
   /**
-   * Write data that is synced to the client in {@link #getUpdateTag(HolderLookup.Provider)} and saved in {@link #saveAdditional(ValueOutput)}
+   * Write data that is synced to the client in {@link #getUpdateTag(HolderGetter.Provider)} and saved in {@link #saveAdditional(ValueOutput)}
    * @param output  Output for the data, registry aware
    */
   protected void saveSynced(ValueOutput output) {}

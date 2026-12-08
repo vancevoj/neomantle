@@ -3,6 +3,7 @@ package slimeknights.mantle.registration;
 import com.mojang.brigadier.arguments.ArgumentType;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -29,7 +30,8 @@ public class RegistrationHelper {
    * Properties for a standard bucket item. This is an operator rather than a properties instance as properties may not be shared between items,
    * as each item stamps its ID into its properties before construction.
    */
-  public static final UnaryOperator<Item.Properties> BUCKET_PROPS = props -> props.craftRemainder(Items.BUCKET).stacksTo(1);
+  /** Bucket properties. Since 26.4 dispensers read the behavior from the item, so buckets get the vanilla filled bucket behavior. */
+  public static final UnaryOperator<Item.Properties> BUCKET_PROPS = props -> props.craftRemainder(Items.BUCKET).stacksTo(1).dispensed(DispenseBehaviorIds.FILLED_BUCKET);
 
   /**
    * Used to mark injected registry objects, as despite being set to null they will be nonnull at runtime.

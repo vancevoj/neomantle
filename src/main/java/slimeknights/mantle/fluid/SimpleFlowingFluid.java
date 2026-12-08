@@ -4,6 +4,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import slimeknights.mantle.registration.FluidBuilder;
@@ -22,6 +23,7 @@ public class SimpleFlowingFluid extends BaseFlowingFluid implements TexturedFlui
   private final int slopeFindDistance;
   private final int dropOff;
   private final int tickDelay;
+  private final double flowScale;
   /** Bucket for fluids whose bucket is not registered by the builder, such as a vanilla item */
   @Nullable
   private final Supplier<? extends Item> bucket;
@@ -32,6 +34,7 @@ public class SimpleFlowingFluid extends BaseFlowingFluid implements TexturedFlui
     this.dropOff = builder.getLevelDecreasePerBlock();
     this.tickDelay = builder.getTickRate();
     this.bucket = builder.getBucketKey() == null ? builder.getBucket() : null;
+    this.flowScale = builder.getProperties().getFlowScale();
     FluidAttributes.register(this, builder.getProperties().attributes());
   }
 
@@ -48,6 +51,11 @@ public class SimpleFlowingFluid extends BaseFlowingFluid implements TexturedFlui
   @Override
   public int getTickDelay(LevelReader level) {
     return tickDelay;
+  }
+
+  @Override
+  public double getFlowScale(Level level) {
+    return flowScale;
   }
 
   @Override
