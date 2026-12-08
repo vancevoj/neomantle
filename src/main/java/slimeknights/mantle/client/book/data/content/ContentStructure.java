@@ -41,7 +41,7 @@ public class ContentStructure extends PageContent {
 
   public TextData[] description;
 
-  public final transient StructureTemplate template = new StructureTemplate();
+  public transient StructureTemplate template = new StructureTemplate();
   public transient List<StructureTemplate.StructureBlockInfo> templateBlocks = new ArrayList<>();
 
   @Override
@@ -65,7 +65,8 @@ public class ContentStructure extends PageContent {
       // notably, block states were saved with Name/Properties keys before 26.3
       int dataVersion = NbtUtils.getDataVersion(compoundnbt, 500);
       compoundnbt = DataFixTypes.STRUCTURE.updateToCurrentVersion(Minecraft.getInstance().getFixerUpper(), compoundnbt, dataVersion);
-      this.template.load(BuiltInRegistries.BLOCK, compoundnbt);
+      // since 26.4 loading creates a new template
+      this.template = StructureTemplate.load(BuiltInRegistries.BLOCK, compoundnbt);
     } catch (IOException | RuntimeException e) {
       Mantle.logger.error("Failed to load book structure {}", location, e);
       return;

@@ -1,4 +1,4 @@
-// 26.3	2026-11-15T13:42:54.251799253	mantle-global/Mantle fluid transfer provider
+// 26.4-rc-2	2026-12-08T03:43:57.208768769	mantle-global/Mantle fluid transfer provider
 1cd1afba94ccdf09378658fc0ae2f8a50fa708fd data/mantle/mantle/fluid_transfer/beetroot_soup_empty.json
 c03fb8358751ca2e15d4ebcdcd038acea97b881d data/mantle/mantle/fluid_transfer/beetroot_soup_fill.json
 7ab4bc9cd4fb5a5f69df0824ac799fa68b2988f9 data/mantle/mantle/fluid_transfer/honey_bottle_empty.json

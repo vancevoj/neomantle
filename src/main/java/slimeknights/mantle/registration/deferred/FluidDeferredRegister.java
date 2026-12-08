@@ -1,5 +1,9 @@
 package slimeknights.mantle.registration.deferred;
 
+import java.util.List;
+import java.util.ArrayList;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraft.core.Registry;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.minecraft.core.registries.Registries;
@@ -48,11 +52,28 @@ public class FluidDeferredRegister extends DeferredRegisterWrapper<Fluid> {
     this.itemRegister = SynchronizedDeferredRegister.create(Registries.ITEM, modID);
   }
 
+  /** Names of flowing fluids, which had a {@code flowing_} fluid before 26.4 */
+  private final List<String> flowingNames = new ArrayList<>();
+
   @Override
   public void register(IEventBus bus) {
     super.register(bus);
     blockRegister.register(bus);
     itemRegister.register(bus);
+    bus.addListener(this::registerAliases);
+  }
+
+  /**
+   * Since 26.4 still and flowing are one fluid. Old worlds can still name the {@code flowing_} fluid, such as in scheduled
+   * fluid ticks, so it is an alias of the fluid.
+   */
+  private void registerAliases(RegisterEvent event) {
+    if (event.getRegistryKey().equals(Registries.FLUID)) {
+      Registry<Fluid> registry = event.getRegistry(Registries.FLUID);
+      for (String name : flowingNames) {
+        registry.addAlias(resource("flowing_" + name), resource(name));
+      }
+    }
   }
 
   /**
@@ -219,6 +240,7 @@ public class FluidDeferredRegister extends DeferredRegisterWrapper<Fluid> {
      */
     public <F extends FlowingFluid> FlowingFluidObject<F> flowing(Function<FluidBuilder<?>,? extends F> constructor) {
       Supplier<F> fluid = registerFluid(name, () -> constructor.apply(this));
+      flowingNames.add(name);
       stillDelayed.setSupplier(fluid);
       return new FlowingFluidObject<>(resource(name), commonTag, fluid, this.block);
     }
