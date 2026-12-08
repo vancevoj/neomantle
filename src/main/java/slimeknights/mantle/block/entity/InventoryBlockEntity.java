@@ -3,6 +3,7 @@ package slimeknights.mantle.block.entity;
 import com.mojang.logging.LogUtils;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -271,7 +272,7 @@ public abstract class InventoryBlockEntity extends NameableBlockEntity implement
    * Writes the contents of the inventory to the tag, for code still working with raw tags (such as update tags)
    * @see #writeInventoryToNBT(ValueOutput)
    */
-  public void writeInventoryToNBT(CompoundTag tag, HolderLookup.Provider registries) {
+  public void writeInventoryToNBT(CompoundTag tag, HolderGetter.Provider registries) {
     try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
       TagValueOutput output = TagValueOutput.createWithContext(problems, registries);
       writeInventoryToNBT(output);
@@ -283,7 +284,7 @@ public abstract class InventoryBlockEntity extends NameableBlockEntity implement
    * Reads an inventory from the tag, for code still working with raw tags (such as update tags)
    * @see #readInventoryFromNBT(ValueInput)
    */
-  public void readInventoryFromNBT(CompoundTag tag, HolderLookup.Provider registries) {
+  public void readInventoryFromNBT(CompoundTag tag, HolderGetter.Provider registries) {
     try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
       readInventoryFromNBT(TagValueInput.create(problems, registries, tag));
     }

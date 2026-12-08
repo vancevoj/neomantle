@@ -196,11 +196,21 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
     this.setSlotWidgets(widgets);
   }
 
-  /** Checks if the module of the slot shows it, slots outside of modules always show */
+  /**
+   * Checks if a slot of this screen is shown. Hidden slots neither draw nor take clicks. Since 26.4 slots are widgets, so this
+   * replaces overriding the slot drawing and hover check. Slots of modules are checked by {@link ModuleScreen#shouldDrawSlot(Slot)}.
+   * @param slot  Slot outside of all modules
+   * @return  True if the slot is shown
+   */
+  protected boolean shouldDrawSlot(Slot slot) {
+    return true;
+  }
+
+  /** Checks if the module of the slot shows it, slots outside of modules use {@link #shouldDrawSlot(Slot)} */
   private boolean isSlotShown(Slot slot) {
     ModuleScreen<?,?> module = this.getModuleForSlot(slot.index);
     if (module == null) {
-      return true;
+      return this.shouldDrawSlot(slot);
     }
     // unwrap for the call to the module
     return module.shouldDrawSlot(slot instanceof WrapperSlot wrapper ? wrapper.parent : slot);
