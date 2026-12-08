@@ -2,7 +2,7 @@ package slimeknights.mantle.client.screen.book;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -49,7 +49,7 @@ public class ArrowButton extends Button {
     int color = this.isHovered ? this.hoverColor : this.color;
 
     // colors in book JSON are RGB, draw the arrow fully opaque
-    graphics.blit(RenderPipelines.GUI_TEXTURED, texture, this.getX(), this.getY(), this.arrowType.x, this.arrowType.y, this.width, this.height, this.width, this.height, 512, 512, ARGB.opaque(color));
+    graphics.blit(GuiPipeline.TEXTURED, texture, this.getX(), this.getY(), this.arrowType.x, this.arrowType.y, this.width, this.height, this.width, this.height, 512, 512, ARGB.opaque(color));
   }
 
   /** Public method to swap out book data on rendering */

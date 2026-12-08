@@ -3,7 +3,7 @@ package slimeknights.mantle.client.screen.book.element;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.SpriteId;
@@ -47,7 +47,7 @@ public class SpriteElement extends SizedBookElement {
       y = 0;
       matrices.scale(scale, scale);
     }
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, 16, 16);
+    graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, 16, 16);
     if (scale != 1) {
       graphics.pose().popMatrix();
     }

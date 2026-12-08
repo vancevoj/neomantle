@@ -7,7 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -117,7 +117,7 @@ public class EntityIngredientRenderer implements IIngredientRenderer<EntityIngre
 
       // fallback, draw a pink and black "spawn egg"
       int offset = (size - 16) / 2;
-      graphics.blit(RenderPipelines.GUI_TEXTURED, MISSING, offset, offset, 0, 0, 16, 16, 16, 16);
+      graphics.blit(GuiPipeline.TEXTURED, MISSING, offset, offset, 0, 0, 16, 16, 16, 16);
     }
   }
 

@@ -8,7 +8,9 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
@@ -16,7 +18,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
-import static net.minecraft.commands.synchronization.SuggestionProviders.register;
 import static slimeknights.mantle.Mantle.getResource;
 
 /**
@@ -36,19 +37,19 @@ public class RegistryArgument {
   /** Suggestion provider for all values in a registry */
   public static SuggestionProvider<CommandSourceStack> VALUE;
 
-  /** Creates and registers all suggestion providers */
+  /** Creates all suggestion providers. Since 26.4 the client asks the server for these suggestions. */
   @Internal
   static void registerSuggestions() {
-    REGISTRY = register(getResource("registry"), (context, builder) ->
-      SharedSuggestionProvider.suggestResource(context.getSource().registryAccess().registries().map(entry -> entry.key().identifier()), builder));
+    REGISTRY = SuggestionProviders.serverOnly((server, context, builder) ->
+      SuggestionContext.suggestResource(server.registryAccess().registries().map(entry -> entry.key().identifier()), builder));
     // TODO 1.21: rename to "registry_tags"
-    TAG = register(getResource("valid_tags"), (context, builder) -> {
-      Registry<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.getTags().map(tag -> tag.key().location()), builder);
+    TAG = SuggestionProviders.serverOnly((server, context, builder) -> {
+      Registry<?> result = get(server, context, "type");
+      return SuggestionContext.suggestResource(result.getTags().map(tag -> tag.key().location()), builder);
     });
-    VALUE = register(getResource("registry_values"), (context, builder) -> {
-      Registry<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.keySet(), builder);
+    VALUE = SuggestionProviders.serverOnly((server, context, builder) -> {
+      Registry<?> result = get(server, context, "type");
+      return SuggestionContext.suggestResource(result.keySet(), builder);
     });
   }
 
@@ -66,15 +67,20 @@ public class RegistryArgument {
    * Gets the result of this argument.
    * TODO 1.21: rename to {@code get}
    */
-  public static Registry<?> getResult(CommandContext<? extends SharedSuggestionProvider> context, String name) throws CommandSyntaxException {
-    Identifier id = context.getArgument(name, Identifier.class);
-    return context.getSource().registryAccess()
-                   .lookup(ResourceKey.createRegistryKey(id))
-                   .orElseThrow(() -> NOT_FOUND.create(id));
+  public static Registry<?> getResult(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
+    return get(context.getSource().getServer(), context, name);
   }
 
   /** Gets the result of this argument */
-  public static Registry<?> get(CommandContext<? extends SharedSuggestionProvider> context) throws CommandSyntaxException {
+  public static Registry<?> get(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
     return getResult(context, "type");
+  }
+
+  /** Gets the registry named by the argument from the registries of the server */
+  private static Registry<?> get(MinecraftServer server, CommandContext<?> context, String name) throws CommandSyntaxException {
+    Identifier id = context.getArgument(name, Identifier.class);
+    return server.registryAccess()
+                 .lookup(ResourceKey.createRegistryKey(id))
+                 .orElseThrow(() -> NOT_FOUND.create(id));
   }
 }

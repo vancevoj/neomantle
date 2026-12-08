@@ -6,7 +6,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -107,15 +108,15 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
   }
 
   /**
-   * 26.3: vanilla draws the background through this method on its own stratum before {@link #extractRenderState(GuiGraphicsExtractor, int, int, float)}.
+   * Vanilla draws the background through this method on its own stratum before {@link #extractRenderState(GuiGraphicsExtractor)}.
    * This applies the main panel bounds and then calls {@link #renderBg(GuiGraphicsExtractor, float, int, int)}.
    * Final so subclasses override that instead: anything drawn here before the super call would end up under the dim overlay.
    */
   @Override
-  public final void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+  public final void extractBackground(GuiGraphicsExtractor graphics) {
     // dims the world behind the screen
-    super.extractBackground(graphics, mouseX, mouseY, partialTicks);
-    this.runWithMainBounds(() -> this.renderBg(graphics, partialTicks, mouseX, mouseY));
+    super.extractBackground(graphics);
+    this.runWithMainBounds(() -> this.renderBg(graphics, graphics.partialTicks(), graphics.mouseX(), graphics.mouseY()));
   }
 
   /**
@@ -129,7 +130,9 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
   }
 
   @Override
-  protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+  protected void extractLabels(GuiGraphicsExtractor graphics) {
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
     this.drawContainerName(graphics);
     this.drawPlayerInventoryName(graphics);
 
@@ -143,17 +146,15 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
     }
   }
 
-  @Override
+  /** Draws the tooltips of the modules. Slot tooltips are handled by the slot widgets since 26.4. */
   protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    super.extractTooltip(graphics, mouseX, mouseY);
-
     for (ModuleScreen<?,?> module : this.modules) {
       module.handleRenderHoveredTooltip(graphics, mouseX, mouseY);
     }
   }
 
   protected void drawBackground(GuiGraphicsExtractor graphics, Identifier background) {
-    graphics.blit(RenderPipelines.GUI_TEXTURED, background, this.cornerX, this.cornerY, 0, 0, this.realWidth, this.realHeight, 256, 256);
+    graphics.blit(GuiPipeline.TEXTURED, background, this.cornerX, this.cornerY, 0, 0, this.realWidth, this.realHeight, 256, 256);
   }
 
   protected void drawContainerName(GuiGraphicsExtractor graphics) {
@@ -177,11 +178,80 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
   }
 
   @Override
-  public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-    // 26.3: the background (dim overlay + renderBg) is drawn by extractBackground before this, and the base method
-    // already calls extractTooltip, so no manual background or tooltip call here (either would draw twice).
-    // We set the main panel bounds so slots and labels are positioned relative to the main panel.
-    this.runWithMainBounds(() -> super.extractRenderState(graphics, mouseX, mouseY, partialTicks));
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    // the background (dim overlay + renderBg) is drawn by extractBackground before this, so no manual background call here.
+    // We set the main panel bounds so labels are positioned relative to the main panel.
+    this.runWithMainBounds(() -> super.extractRenderState(graphics));
+    this.extractTooltip(graphics, graphics.mouseX(), graphics.mouseY());
+  }
+
+  /* Slots: since 26.4 vanilla draws, hovers and clicks slots through one SlotWidget per slot */
+
+  @Override
+  protected void updateSlotWidgets() {
+    List<SlotWidget> widgets = new ArrayList<>(this.menu.slots.size());
+    for (Slot slot : this.menu.slots) {
+      widgets.add(new ModuleSlotWidget(slot));
+    }
+    this.setSlotWidgets(widgets);
+  }
+
+  /** Checks if the module of the slot shows it, slots outside of modules always show */
+  private boolean isSlotShown(Slot slot) {
+    ModuleScreen<?,?> module = this.getModuleForSlot(slot.index);
+    if (module == null) {
+      return true;
+    }
+    // unwrap for the call to the module
+    return module.shouldDrawSlot(slot instanceof WrapperSlot wrapper ? wrapper.parent : slot);
+  }
+
+  /**
+   * Slot widget that follows its slot: module screens reposition their real slots in updateSlots(), but the menu holds
+   * wrapper copies whose x/y were captured at construction, and slots are relative to the main panel, not the bounds of
+   * all modules. Hidden module slots neither draw nor take clicks.
+   */
+  private class ModuleSlotWidget extends SlotWidget {
+    private ModuleSlotWidget(Slot slot) {
+      super(slot, MultiModuleScreen.this.minecraft, MultiModuleScreen.this.realWidth > -1 ? MultiModuleScreen.this.realWidth : MultiModuleScreen.this.imageWidth,
+            MultiModuleScreen.this.cornerX, MultiModuleScreen.this.cornerY, SlotWidget.defaultTooltip(MultiModuleScreen.this.minecraft));
+      this.syncPosition();
+    }
+
+    /** Moves the widget to the current slot position. Slot.x/y are made mutable by the access transformer. */
+    private void syncPosition() {
+      Slot slot = this.slot();
+      if (slot instanceof WrapperSlot wrapper) {
+        slot.x = wrapper.parent.x;
+        slot.y = wrapper.parent.y;
+      }
+      this.setX(slot.x + MultiModuleScreen.this.cornerX - 1);
+      this.setY(slot.y + MultiModuleScreen.this.cornerY - 1);
+    }
+
+    @Override
+    public void updateX(int leftPos) {
+      this.syncPosition();
+    }
+
+    @Override
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+      this.syncPosition();
+      if (MultiModuleScreen.this.isSlotShown(this.slot())) {
+        super.extractWidgetRenderState(graphics);
+      }
+    }
+
+    @Override
+    public boolean isActive() {
+      return super.isActive() && MultiModuleScreen.this.isSlotShown(this.slot());
+    }
+
+    @Override
+    public boolean isMouseOver(double mouseX, double mouseY) {
+      this.syncPosition();
+      return MultiModuleScreen.this.isSlotShown(this.slot()) && super.isMouseOver(mouseX, mouseY);
+    }
   }
 
   // needed to get the correct slot on clicking
@@ -214,54 +284,6 @@ public class MultiModuleScreen<CONTAINER extends MultiModuleContainerMenu<?>> ex
     if (module.guiBottom() > this.topPos + this.imageHeight) {
       this.imageHeight = module.guiBottom() - this.topPos;
     }
-  }
-
-  @Override
-  public void extractSlot(GuiGraphicsExtractor graphics, Slot slotIn, int mouseX, int mouseY) {
-    ModuleScreen<?,?> module = this.getModuleForSlot(slotIn.index);
-
-    if (module != null) {
-      Slot slot = slotIn;
-      // unwrap for the call to the module
-      if (slotIn instanceof WrapperSlot) {
-        slot = ((WrapperSlot) slotIn).parent;
-      }
-
-      if (!module.shouldDrawSlot(slot)) {
-        return;
-      }
-    }
-
-    // Sync the wrapper to its parent's CURRENT position. Module screens reposition their real slots
-    // in updateSlots(), but the menu renders these wrapper copies, whose x/y were captured at
-    // construction. Without this, side-inventory items render at stale positions and only appear
-    // after a reopen. Slot.x/y are made mutable by the access transformer (updateSlots writes them), so this is safe.
-    if (slotIn instanceof WrapperSlot wrapper) {
-      slotIn.x = wrapper.parent.x;
-      slotIn.y = wrapper.parent.y;
-    }
-
-    super.extractSlot(graphics, slotIn, mouseX, mouseY);
-  }
-
-  @Override
-  public boolean isHovering(Slot slotIn, double mouseX, double mouseY) {
-    ModuleScreen<?,?> module = this.getModuleForSlot(slotIn.index);
-
-    // mouse inside the module of the slot?
-    if (module != null) {
-      Slot slot = slotIn;
-      // unwrap for the call to the module
-      if (slotIn instanceof WrapperSlot) {
-        slot = ((WrapperSlot) slotIn).parent;
-      }
-
-      if (!module.shouldDrawSlot(slot)) {
-        return false;
-      }
-    }
-
-    return super.isHovering(slotIn, mouseX, mouseY);
   }
 
   @Override

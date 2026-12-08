@@ -1,5 +1,7 @@
 package slimeknights.mantle.command;
 
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -7,7 +9,6 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -72,8 +73,9 @@ public class SourcesCommand {
 
   /** Creates a suggestion provider that suggests any value in a data pack folder */
   public static SuggestionProvider<CommandSourceStack> suggestFolder(FileToIdConverter converter) {
-    return (context, builder) -> SharedSuggestionProvider.suggestResource(
-      converter.listMatchingResources(context.getSource().getServer().getResourceManager()).keySet().stream().map(converter::fileToId), builder);
+    // server commands are sent to clients since 26.4, so suggestions must be serializable: the client asks the server
+    return SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggestResource(
+      converter.listMatchingResources(server.getResourceManager()).keySet().stream().map(converter::fileToId), builder));
   }
 
   /** Helper to allow adding custom folders to the sources command */

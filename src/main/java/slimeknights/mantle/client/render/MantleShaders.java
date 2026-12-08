@@ -1,7 +1,9 @@
 package slimeknights.mantle.client.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
+import net.minecraft.client.renderer.pipeline.variant.ItemRenderPipelineVariant;
 
 /**
  * Render pipelines backing Mantle's render types.
@@ -14,19 +16,14 @@ import net.minecraft.client.renderer.RenderPipelines;
 public final class MantleShaders {
   private MantleShaders() {}
 
-  /** Pipeline behind {@link MantleRenderTypes#FLUID} */
-  public static final RenderPipeline FLUID = RenderPipelines.ENTITY_TRANSLUCENT_CULL;
-  /** Pipeline behind {@link MantleRenderTypes#TRANSLUCENT_FULLBRIGHT} */
-  public static final RenderPipeline BLOCK_FULLBRIGHT = RenderPipelines.ITEM_TRANSLUCENT;
-
-  /** Gets the pipeline used for the book structure renderer */
+  /** Gets the pipeline used for the book structure renderer, behind {@link MantleRenderTypes#TRANSLUCENT_FULLBRIGHT} */
   public static RenderPipeline getBlockFullBrightShader() {
-    return BLOCK_FULLBRIGHT;
+    return RenderPipelines.item(new RenderPipelines.ItemParameters(ItemRenderPipelineVariant.TRANSLUCENT, null));
   }
 
-  /** Gets the pipeline used for fluids */
+  /** Gets the pipeline used for fluids, behind {@link MantleRenderTypes#FLUID} */
   public static RenderPipeline getFluidShader() {
-    return FLUID;
+    return RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.TRANSLUCENT_CULL, null));
   }
 
   /**
@@ -34,6 +31,6 @@ public final class MantleShaders {
    * vanilla entity pipeline already renders fog correctly.
    */
   public static RenderPipeline getConfiguredFluidShader() {
-    return FLUID;
+    return getFluidShader();
   }
 }
