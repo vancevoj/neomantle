@@ -1,6 +1,7 @@
 package slimeknights.mantle.registration.object;
 
 import lombok.Getter;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -8,7 +9,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidType;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.recipe.helper.FluidOutput;
 import slimeknights.mantle.recipe.ingredient.FluidIngredient;
@@ -32,20 +32,13 @@ public class FluidObject<F extends Fluid> implements Supplier<F>, ItemLike, IdAw
   /** Tag in the forge namespace, crafting equivalence */
   @Getter @Nullable
   protected final TagKey<Fluid> commonTag;
-  private final Supplier<? extends FluidType> type;
   private final Supplier<? extends F> still;
 
   /** Main constructor */
-  public FluidObject(Identifier id, @Nullable String tagName, Supplier<? extends FluidType> type, Supplier<? extends F> still) {
+  public FluidObject(Identifier id, @Nullable String tagName, Supplier<? extends F> still) {
     this.id = id;
     this.commonTag = tagName == null ? null : FluidTags.create(Mantle.commonResource(tagName));
-    this.type = type;
     this.still = still;
-  }
-
-  /** Gets the fluid type for this object */
-  public FluidType getType() {
-    return type.get();
   }
 
   /**
@@ -64,7 +57,7 @@ public class FluidObject<F extends Fluid> implements Supplier<F>, ItemLike, IdAw
    */
   @Nullable
   public Item getBucket() {
-    Item bucket = still.get().getBucket();
+    Item bucket = asItem();
     if (bucket == Items.AIR) {
       return null;
     }
@@ -78,7 +71,8 @@ public class FluidObject<F extends Fluid> implements Supplier<F>, ItemLike, IdAw
    */
   @Override
   public Item asItem() {
-    return still.get().getBucket();
+    // since 26.4 fluids hold the registry key of their bucket
+    return BuiltInRegistries.ITEM.getValue(still.get().getBucket());
   }
 
   /**

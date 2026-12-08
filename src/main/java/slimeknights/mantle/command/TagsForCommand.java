@@ -1,5 +1,6 @@
 package slimeknights.mantle.command;
 
+import net.minecraft.world.item.component.TypedEntityData;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -208,7 +209,7 @@ public class TagsForCommand {
     CommandSourceStack source = context.getSource();
     ItemStack stack = source.getPlayerOrException().getMainHandItem();
     // enchantments are a datapack registry in 1.21, fetch from the dynamic registries
-    Registry<Enchantment> registry = source.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+    Registry<Enchantment> registry = source.getServer().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
     Set<Holder<Enchantment>> enchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet();
     if (!enchantments.isEmpty()) {
       int totalTags = 0;
@@ -227,7 +228,7 @@ public class TagsForCommand {
     CommandSourceStack source = context.getSource();
     ItemStack stack = source.getPlayerOrException().getMainHandItem();
     if (stack.getItem() instanceof SpawnEggItem) {
-      EntityType<?> type = SpawnEggItem.getType(stack);
+      EntityType<?> type = TypedEntityData.getType(stack);
       if (type != null) {
         return printOwningTags(context, BuiltInRegistries.ENTITY_TYPE, type);
       }

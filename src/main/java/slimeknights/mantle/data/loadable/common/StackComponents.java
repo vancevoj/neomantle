@@ -60,7 +60,7 @@ public final class StackComponents {
   /** Gets NBT ops for a packet, with the registry access of the connection if it has one */
   private static DynamicOps<Tag> packetOps(FriendlyByteBuf buffer) {
     if (buffer instanceof RegistryFriendlyByteBuf registryBuffer) {
-      return registryBuffer.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+      return RegistryOps.create(NbtOps.INSTANCE, registryBuffer.registries());
     }
     return NbtOps.INSTANCE;
   }

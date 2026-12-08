@@ -25,8 +25,8 @@ public class MantleFluidTagProvider extends FluidTagsProvider {
 
   @Override
   protected void addTags(Provider pProvider) {
-    this.tag(WATER).add(FluidIds.WATER, FluidIds.FLOWING_WATER);
-    this.tag(LAVA).add(FluidIds.LAVA, FluidIds.FLOWING_LAVA);
+    this.tag(WATER).add(FluidIds.WATER);
+    this.tag(LAVA).add(FluidIds.LAVA);
     this.tag(SOUP)
       .addOptionalTag(BEETROOT_SOUP)
       .addOptionalTag(MUSHROOM_STEW)

@@ -15,7 +15,6 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -23,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import slimeknights.mantle.registration.FluidBuilder;
 
 import java.util.Map;
 import java.util.Map.Entry;
@@ -39,7 +38,7 @@ import java.util.Map.Entry;
  * The vanilla methods calling them ({@link #spread}, {@link #getNewLiquid}, {@link #getSpread}) are all overridden,
  * so the vanilla downward helpers never run for inverted fluids.
  */
-public abstract class InvertedFluid extends BaseFlowingFluid {
+public class InvertedFluid extends SimpleFlowingFluid {
   /** Matches the vanilla occlusion cache size */
   private static final int CACHE_SIZE = 200;
   /** Local copy of the vanilla occlusion cache, as the vanilla one is private */
@@ -52,8 +51,8 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
     return map;
   });
 
-  protected InvertedFluid(Properties properties) {
-    super(properties);
+  public InvertedFluid(FluidBuilder<?> builder) {
+    super(builder);
   }
 
   @Override
@@ -91,7 +90,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
     }
 
     Vec3 vector = new Vec3(xHeight, 0.0D, zHeight);
-    if (fluid.getValue(FALLING)) {
+    if (fluid.isFalling()) {
       for (Direction direction : Direction.Plane.HORIZONTAL) {
         mutable.setWithOffset(pos, direction);
         if (this.isSolidFace(level, mutable, direction) || this.isSolidFace(level, mutable.below(), direction)) {
@@ -108,7 +107,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
   protected boolean isSolidFace(BlockGetter level, BlockPos neighbor, Direction side) {
     BlockState block = level.getBlockState(neighbor);
     FluidState fluid = level.getFluidState(neighbor);
-    return !fluid.getType().isSame(this) && (side == Direction.DOWN || !(block.getBlock() instanceof IceBlock) && block.isFaceSturdy(level, neighbor, side));
+    return !fluid.is(this) && (side == Direction.DOWN || !(block.getBlock() instanceof IceBlock) && block.isFaceSturdy(level, neighbor, side));
   }
 
   @Override
@@ -120,8 +119,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
       FluidState aboveFluid = aboveBlock.getFluidState();
       if (this.canMaybePassThrough(level, pos, block, Direction.UP, above, aboveBlock, aboveFluid)) {
         FluidState newAboveFluid = this.getNewLiquid(level, above, aboveBlock);
-        Fluid newAboveType = newAboveFluid.getType();
-        if (aboveFluid.canBeReplacedWith(level, above, newAboveType, Direction.UP) && canHoldSpecificFluid(level, above, aboveBlock, newAboveType)) {
+        if (aboveFluid.canBeReplacedWith(level, above, newAboveFluid, Direction.UP) && canHoldSpecificFluid(level, above, aboveBlock, newAboveFluid)) {
           this.spreadTo(level, above, aboveBlock, Direction.UP, newAboveFluid);
           if (this.sourceNeighborCount(level, pos) >= 3) {
             this.spreadToSides(level, pos, fluid, block);
@@ -139,7 +137,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
   /** Local reimplementation of the private vanilla {@code FlowingFluid#spreadToSides}, unchanged as it has no vertical logic. */
   private void spreadToSides(ServerLevel level, BlockPos pos, FluidState fluid, BlockState block) {
     int sideAmount = fluid.getAmount() - this.getDropOff(level);
-    if (fluid.getValue(FALLING)) {
+    if (fluid.isFalling()) {
       sideAmount = 7;
     }
 
@@ -162,8 +160,8 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
       BlockPos side = mutable.setWithOffset(pos, direction);
       BlockState sideBlock = level.getBlockState(side);
       FluidState sideFluid = sideBlock.getFluidState();
-      if (sideFluid.getType().isSame(this) && canPassThroughWall(direction, level, pos, block, side, sideBlock)) {
-        if (sideFluid.isSource() && EventHooks.canCreateFluidSource(level, side, sideBlock)) {
+      if (sideFluid.is(this) && canPassThroughWall(direction, level, pos, block, side, sideBlock)) {
+        if (sideFluid.isSource() && EventHooks.canCreateFluidSource(this, level, side, sideBlock)) {
           sourceSides++;
         }
         maxSide = Math.max(maxSide, sideFluid.getAmount());
@@ -174,18 +172,18 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
       BlockState aboveBlock = level.getBlockState(mutable.setWithOffset(pos, Direction.UP));
       FluidState aboveFluid = aboveBlock.getFluidState();
       if (aboveBlock.isSolid() || this.isSourceBlockOfThisType(aboveFluid)) {
-        return this.getSource(false);
+        return this.getSource();
       }
     }
 
     BlockPos below = mutable.setWithOffset(pos, Direction.DOWN);
     BlockState belowBlock = level.getBlockState(below);
     FluidState belowFluid = belowBlock.getFluidState();
-    if (!belowFluid.isEmpty() && belowFluid.getType().isSame(this) && canPassThroughWall(Direction.DOWN, level, pos, block, below, belowBlock)) {
-      return this.getFlowing(8, true);
+    if (!belowFluid.isEmpty() && belowFluid.is(this) && canPassThroughWall(Direction.DOWN, level, pos, block, below, belowBlock)) {
+      return this.getFlowing(8);
     }
     int newHeight = maxSide - this.getDropOff(level);
-    return newHeight <= 0 ? Fluids.EMPTY.defaultFluidState() : this.getFlowing(newHeight, false);
+    return newHeight <= 0 ? Fluids.EMPTY.defaultFluidState() : this.getFlowing(newHeight);
   }
 
   @Override
@@ -200,7 +198,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
       FluidState sideFluid = sideBlock.getFluidState();
       if (this.canMaybePassThrough(level, pos, block, direction, side, sideBlock, sideFluid)) {
         FluidState newFluid = this.getNewLiquid(level, side, sideBlock);
-        if (canHoldSpecificFluid(level, side, sideBlock, newFluid.getType())) {
+        if (canHoldSpecificFluid(level, side, sideBlock, newFluid)) {
           if (cache == null) {
             cache = new SpreadCache(level, pos);
           }
@@ -209,7 +207,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
             spread.clear();
           }
           if (distance <= minDistance) {
-            if (sideFluid.canBeReplacedWith(level, side, newFluid.getType(), direction)) {
+            if (sideFluid.canBeReplacedWith(level, side, newFluid, direction)) {
               spread.put(direction, newFluid);
             }
             minDistance = distance;
@@ -233,7 +231,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
         BlockPos side = pos.relative(direction);
         BlockState sideBlock = cache.getBlockState(side);
         FluidState sideFluid = sideBlock.getFluidState();
-        if (this.canPassThrough(level, this.getFlowing(), pos, block, direction, side, sideBlock, sideFluid)) {
+        if (this.canPassThrough(level, pos, block, direction, side, sideBlock, sideFluid)) {
           if (cache.isHole(side)) {
             return distance;
           }
@@ -255,12 +253,12 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
 
   /** Local reimplementation of vanilla {@code FlowingFluid#affectsFlow} */
   private boolean affectsFlow(FluidState fluid) {
-    return fluid.isEmpty() || fluid.getType().isSame(this);
+    return fluid.isEmpty() || fluid.is(this);
   }
 
   /** Local reimplementation of vanilla {@code FlowingFluid#isSourceBlockOfThisType} */
   private boolean isSourceBlockOfThisType(FluidState fluid) {
-    return fluid.getType().isSame(this) && fluid.isSource();
+    return fluid.is(this) && fluid.isSource();
   }
 
   /** Local reimplementation of vanilla {@code FlowingFluid#sourceNeighborCount} */
@@ -285,7 +283,7 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
   private boolean isWaterHole(BlockGetter level, BlockPos pos, BlockState block, BlockPos spreadPos, BlockState spreadBlock) {
     // recreation swapping downs for ups
     return canPassThroughWall(Direction.UP, level, pos, block, spreadPos, spreadBlock)
-      && (spreadBlock.getFluidState().getType().isSame(this) || canHoldFluid(level, spreadPos, spreadBlock, this.getFlowing()));
+      && (spreadBlock.getFluidState().is(this) || canHoldFluid(level, spreadPos, spreadBlock, this.getFlowing(8)));
   }
 
   /**
@@ -293,9 +291,9 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
    * method through the access transformer: Lithium @Overwrites it with private visibility, and widening it to
    * protected makes Lithium's FlowingFluidMixin fail to apply.
    */
-  private boolean canPassThrough(BlockGetter level, Fluid fluid, BlockPos pos, BlockState block, Direction direction, BlockPos spreadPos, BlockState spreadBlock, FluidState spreadFluid) {
+  private boolean canPassThrough(BlockGetter level, BlockPos pos, BlockState block, Direction direction, BlockPos spreadPos, BlockState spreadBlock, FluidState spreadFluid) {
     return this.canMaybePassThrough(level, pos, block, direction, spreadPos, spreadBlock, spreadFluid)
-      && canHoldSpecificFluid(level, spreadPos, spreadBlock, fluid);
+      && canHoldSpecificFluid(level, spreadPos, spreadBlock, this.getFlowing(8));
   }
 
   /** Local reimplementation of vanilla {@code FlowingFluid#canMaybePassThrough} */
@@ -311,12 +309,12 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
   }
 
   /** Local reimplementation of vanilla {@code FlowingFluid#canHoldFluid} */
-  private static boolean canHoldFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+  private static boolean canHoldFluid(BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
     return canHoldAnyFluid(state) && canHoldSpecificFluid(level, pos, state, fluid);
   }
 
   /** Local reimplementation of vanilla {@code FlowingFluid#canHoldSpecificFluid} */
-  private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+  private static boolean canHoldSpecificFluid(BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
     return !(state.getBlock() instanceof LiquidBlockContainer container) || container.canPlaceLiquid(null, level, pos, state, fluid);
   }
 
@@ -407,45 +405,6 @@ public abstract class InvertedFluid extends BaseFlowingFluid {
       int relativeX = pos.getX() - this.origin.getX();
       int relativeZ = pos.getZ() - this.origin.getZ();
       return (short)((relativeX + 128 & 0xFF) << 8 | relativeZ + 128 & 0xFF);
-    }
-  }
-
-  public static class Flowing extends InvertedFluid {
-    public Flowing(Properties properties) {
-      super(properties);
-      this.registerDefaultState(this.getStateDefinition().any().setValue(LEVEL, 7));
-    }
-
-    @Override
-    protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
-      super.createFluidStateDefinition(builder);
-      builder.add(LEVEL);
-    }
-
-    @Override
-    public int getAmount(FluidState state) {
-      return state.getValue(LEVEL);
-    }
-
-    @Override
-    public boolean isSource(FluidState state) {
-      return false;
-    }
-  }
-
-  public static class Source extends InvertedFluid {
-    public Source(Properties properties) {
-      super(properties);
-    }
-
-    @Override
-    public int getAmount(FluidState state) {
-      return 8;
-    }
-
-    @Override
-    public boolean isSource(FluidState state) {
-      return true;
     }
   }
 }

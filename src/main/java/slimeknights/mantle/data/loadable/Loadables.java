@@ -32,7 +32,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntries;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 import net.neoforged.neoforge.common.ItemAbility;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import slimeknights.mantle.client.model.util.ModelHelper;
 import slimeknights.mantle.data.loadable.common.CodecLoadable;
@@ -59,7 +58,6 @@ public class Loadables {
   /* Registries */
   public static final ResourceLocationLoadable<SoundEvent> SOUND_EVENT = new RegistryLoadable<>(BuiltInRegistries.SOUND_EVENT);
   public static final ResourceLocationLoadable<Fluid> FLUID = new RegistryLoadable<>(BuiltInRegistries.FLUID);
-  public static final ResourceLocationLoadable<FluidType> FLUID_TYPE = new LazyRegistryLoadable<>(NeoForgeRegistries.Keys.FLUID_TYPES);
   public static final ResourceLocationLoadable<MobEffect> MOB_EFFECT = new RegistryLoadable<>(BuiltInRegistries.MOB_EFFECT);
   public static final ResourceLocationLoadable<Block> BLOCK = new RegistryLoadable<>(BuiltInRegistries.BLOCK);
   // enchantments are a dynamic (data-driven) registry in 1.21 (the static registry is empty), so they are stored as a
@@ -85,7 +83,7 @@ public class Loadables {
     public Holder<Enchantment> decode(FriendlyByteBuf buffer, slimeknights.mantle.util.typed.TypedMap context) {
       ResourceKey<Enchantment> enchantmentKey = ResourceKey.create(Registries.ENCHANTMENT, buffer.readIdentifier());
       if (buffer instanceof RegistryFriendlyByteBuf registryBuffer) {
-        return registryBuffer.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantmentKey);
+        return registryBuffer.registries().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchantmentKey);
       }
       throw new DecoderException("Cannot decode an enchantment without a RegistryFriendlyByteBuf");
     }

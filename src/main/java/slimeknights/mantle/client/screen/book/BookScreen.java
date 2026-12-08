@@ -168,7 +168,11 @@ public class BookScreen extends Screen {
   }
 
   @Override
-  public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX ,int mouseY, float partialTicks) {
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    // since 26.4 the mouse position and partial tick come from the graphics
+    int mouseX = graphics.mouseX();
+    int mouseY = graphics.mouseY();
+    float partialTicks = graphics.partialTicks();
     // the (blurred) backdrop is drawn on its own layer before this method runs, so it stays behind the book
 
     Font fontRenderer = getFontRenderer();
@@ -245,7 +249,7 @@ public class BookScreen extends Screen {
     }
 
     // Render widgets (page arrows, index button)
-    super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+    super.extractRenderState(graphics);
   }
 
   private boolean shouldRenderPage(int pageNum, boolean rightSide) {
@@ -275,7 +279,7 @@ public class BookScreen extends Screen {
       matrixStack.pushMatrix();
 
       int width = this.font.width(this.book.appearance.title);
-      float scale = Mth.clamp((float)PAGE_WIDTH / width, 0F, 2.5F);
+      float scale = Math.clamp((float)PAGE_WIDTH / width, 0F, 2.5F);
 
       matrixStack.scale(scale, scale);
 
@@ -287,7 +291,7 @@ public class BookScreen extends Screen {
       matrixStack.pushMatrix();
 
       int width = this.font.width(this.book.appearance.subtitle);
-      float scale = Mth.clamp((float)PAGE_WIDTH / width, 0F, 1.5F);
+      float scale = Math.clamp((float)PAGE_WIDTH / width, 0F, 1.5F);
 
       matrixStack.scale(scale, scale);
       graphics.text(this.font, this.book.appearance.subtitle, (int)((this.width / 2F) / scale + 7 - width / 2F), (int)((this.height / 2F + 100 - fontRenderer.lineHeight * 2) / scale), textColor, true);
@@ -382,19 +386,19 @@ public class BookScreen extends Screen {
   public void tick() {
     super.tick();
 
-    this.previousArrow.visible = this.page != -1 && drawArrows;
-    this.nextArrow.visible = this.page + 1 < this.book.getFullPageCount(this.advancementCache) && drawArrows;
-    this.backArrow.visible = this.oldPage >= -1 && drawArrows;
+    this.previousArrow.setVisible(this.page != -1 && drawArrows);
+    this.nextArrow.setVisible(this.page + 1 < this.book.getFullPageCount(this.advancementCache) && drawArrows);
+    this.backArrow.setVisible(this.oldPage >= -1 && drawArrows);
 
     if (this.page == -1) {
       this.nextArrow.setX(this.width / 2 + 80);
-      this.indexArrow.visible = false;
+      this.indexArrow.setVisible(false);
     } else {
       this.previousArrow.setX(this.width / 2 - 184);
       this.nextArrow.setX(this.width / 2 + 165);
 
       SectionData index = this.book.findSection("index", this.advancementCache);
-      this.indexArrow.visible = index != null && (this.page - 1) * 2 + 2 > index.getPageCount() && drawArrows;
+      this.indexArrow.setVisible(index != null && (this.page - 1) * 2 + 2 > index.getPageCount() && drawArrows);
     }
 
     this.previousArrow.setY(this.height / 2 + 75);
@@ -616,7 +620,7 @@ public class BookScreen extends Screen {
       return -1;
     }
 
-    return (int) ((Minecraft.getInstance().mouseHandler.xpos() * this.width / this.minecraft.getWindow().getScreenWidth() - this.leftOffset(rightSide)) / PAGE_SCALE);
+    return (int) ((this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow()) - this.leftOffset(rightSide)) / PAGE_SCALE);
   }
 
   protected int getMouseY() {
@@ -625,7 +629,7 @@ public class BookScreen extends Screen {
       return -1;
     }
 
-    return (int) ((Minecraft.getInstance().mouseHandler.ypos() * this.height / this.minecraft.getWindow().getScreenHeight() - 1 - this.topOffset()) / PAGE_SCALE);
+    return (int) ((this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow()) - 1 - this.topOffset()) / PAGE_SCALE);
   }
 
   public int openPage(int page) {

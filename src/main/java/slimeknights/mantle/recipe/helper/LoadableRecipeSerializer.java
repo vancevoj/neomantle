@@ -192,7 +192,7 @@ public final class LoadableRecipeSerializer {
     private T decode(RegistryFriendlyByteBuf buffer) {
       // recipes not decoded by us (should not happen) fall back to a synthetic ID from the read position
       Identifier id = buffer.readBoolean() ? buffer.readIdentifier() : syntheticId(serializer, buffer.readerIndex());
-      TypedMapBuilder builder = TypedMapBuilder.builder().put(ContextKey.REGISTRIES, buffer.registryAccess());
+      TypedMapBuilder builder = ContextKey.withRegistries(TypedMapBuilder.builder(), buffer);
       addContext(builder, id);
       TypedMap context = builder.build();
       T recipe;

@@ -1,5 +1,6 @@
 package slimeknights.mantle.inventory;
 
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.IndexModifier;
@@ -13,8 +14,13 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
  * Replaces the old {@code SlotItemHandler} extension.
  */
 public class SmartItemHandlerSlot extends ResourceHandlerSlot {
+	public SmartItemHandlerSlot(ResourceHandler<ItemResource> itemHandler, IndexModifier<ItemResource> modifier, int index, int xPosition, int yPosition, Slot.Section section) {
+		super(itemHandler, modifier, index, xPosition, yPosition, section);
+	}
+
+	/** Creates a container slot, since 26.4 slots belong to a section */
 	public SmartItemHandlerSlot(ResourceHandler<ItemResource> itemHandler, IndexModifier<ItemResource> modifier, int index, int xPosition, int yPosition) {
-		super(itemHandler, modifier, index, xPosition, yPosition);
+		this(itemHandler, modifier, index, xPosition, yPosition, Slot.Section.CONTAINER);
 	}
 
 	/**

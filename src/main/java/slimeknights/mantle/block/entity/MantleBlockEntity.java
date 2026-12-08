@@ -2,6 +2,7 @@ package slimeknights.mantle.block.entity;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -80,7 +81,7 @@ public class MantleBlockEntity extends BlockEntity {
   protected void saveSynced(ValueOutput output) {}
 
   @Override
-  public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+  public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
     try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
       TagValueOutput output = TagValueOutput.createWithContext(problems, registries);
       saveSynced(output);

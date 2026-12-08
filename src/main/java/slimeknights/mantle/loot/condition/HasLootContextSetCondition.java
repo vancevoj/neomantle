@@ -1,5 +1,6 @@
 package slimeknights.mantle.loot.condition;
 
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.context.ContextKey;
@@ -24,6 +25,15 @@ public record HasLootContextSetCondition(ContextKeySet set) implements LootItemC
   public MapCodec<HasLootContextSetCondition> codec() {
     return CODEC;
   }
+
+  /** Never constant, the result depends on loaded tags or the loot context */
+  @Override
+  public Boolean constantValue(LootItemCondition.ConstantConditionEvaluationContext context) {
+    return null;
+  }
+
+  @Override
+  public void validate(ValidationContext context) {}
 
   @Override
   public boolean test(LootContext context) {

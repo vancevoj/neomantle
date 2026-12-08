@@ -44,9 +44,9 @@ public class BackgroundContainerScreen<T extends AbstractContainerMenu> extends 
 	// 26.3: no extractRenderState override needed, the base method already draws the tooltip
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
 		// dims the world behind the screen
-		super.extractBackground(graphics, mouseX, mouseY, partialTicks);
+		super.extractBackground(graphics);
 		graphics.blit(GuiPipeline.TEXTURED, this.background, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 	}
 

@@ -1,5 +1,11 @@
 package slimeknights.mantle.client;
 
+import net.minecraft.client.renderer.blockentity.state.HangingSignRenderState;
+import net.minecraft.client.renderer.blockentity.state.StandingSignRenderState;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
@@ -36,7 +42,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
@@ -80,15 +85,19 @@ public class ClientEvents {
   /**
    * Registers the sign renderers for Mantle's sign block entities.
    * In 26.3 the sign board itself is a block model, these renderers only draw the text.
+   * Since 26.4 block entity renderers are a client registry, named like their block entity type.
    */
-  @SuppressWarnings("ConstantConditions")
   @SubscribeEvent
-  static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
-    if (MantleRegistrations.SIGN != null) {
-      event.registerBlockEntityRenderer(MantleRegistrations.SIGN, StandingSignRenderer::new);
-    }
-    if (MantleRegistrations.HANGING_SIGN != null) {
-      event.registerBlockEntityRenderer(MantleRegistrations.HANGING_SIGN, HangingSignRenderer::new);
+  static void registerClientRegistries(RegisterEvent event) {
+    if (event.getRegistryKey() == ClientRegistries.BLOCK_ENTITY_RENDERER) {
+      if (MantleRegistrations.SIGN != null) {
+        BlockEntityRendererProvider<SignBlockEntity, StandingSignRenderState> sign = StandingSignRenderer::new;
+        event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, Mantle.getResource("sign"), () -> sign);
+      }
+      if (MantleRegistrations.HANGING_SIGN != null) {
+        BlockEntityRendererProvider<SignBlockEntity, HangingSignRenderState> hangingSign = HangingSignRenderer::new;
+        event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, Mantle.getResource("hanging_sign"), () -> hangingSign);
+      }
     }
   }
 
@@ -302,6 +311,6 @@ public class ClientEvents {
     int y = graphics.guiHeight() / 2;
     List<ClientTooltipComponent> components = ClientHooks.gatherTooltipComponents(ItemStack.EMPTY, tooltip, x, graphics.guiWidth(), graphics.guiHeight(), minecraft.font);
     graphics.nextStratum();
-    graphics.tooltip(minecraft.font, components, x, y, DefaultTooltipPositioner.INSTANCE, null, false);
+    graphics.tooltip(minecraft.font, components, x, y, DefaultTooltipPositioner.INSTANCE, null, 0);
   }
 }

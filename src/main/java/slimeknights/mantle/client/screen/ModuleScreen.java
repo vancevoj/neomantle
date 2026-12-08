@@ -74,7 +74,8 @@ public abstract class ModuleScreen<P extends MultiModuleScreen<?>, C extends Abs
 
   public boolean isMouseOverFullSlot(double mouseX, double mouseY) {
     for (Slot slot : this.menu.slots) {
-      if (this.parent.isHovering(slot, mouseX, mouseY) && slot.hasItem()) {
+      // the slot hover check of container screens is gone since 26.4, slots are widgets
+      if (slot.isActive() && this.parent.isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY) && slot.hasItem()) {
         return true;
       }
     }
@@ -99,7 +100,7 @@ public abstract class ModuleScreen<P extends MultiModuleScreen<?>, C extends Abs
    * Callback to draw foreground elements
    */
   public void handleDrawGuiContainerForegroundLayer(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-    this.extractLabels(graphics, mouseX, mouseY);
+    this.extractLabels(graphics);
   }
 
   /**
@@ -108,6 +109,12 @@ public abstract class ModuleScreen<P extends MultiModuleScreen<?>, C extends Abs
   public void handleRenderHoveredTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
     this.extractTooltip(graphics, mouseX, mouseY);
   }
+
+  /**
+   * Draws the tooltips of this module. Since 26.4 vanilla draws slot tooltips through slot widgets and container screens
+   * have no tooltip method anymore, so this is declared by Mantle with the old signature.
+   */
+  protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {}
 
   /**
    * Custom mouse click handling.

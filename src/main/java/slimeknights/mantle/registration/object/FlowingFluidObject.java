@@ -7,7 +7,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidType;
 import slimeknights.mantle.recipe.ingredient.FluidIngredient;
 
 import javax.annotation.Nonnull;
@@ -24,15 +23,13 @@ public class FlowingFluidObject<F extends FlowingFluid> extends FluidObject<F> {
   /** Tag in the mod namespace, exact match */
   @Getter @Nonnull
   private final TagKey<Fluid> localTag;
-  private final Supplier<? extends F> flowing;
   @Nullable
   private final Supplier<? extends LiquidBlock> block;
 
   /** Main constructor */
-  public FlowingFluidObject(Identifier id, @Nullable String tagName, Supplier<? extends FluidType> type, Supplier<? extends F> still, Supplier<? extends F> flowing, @Nullable Supplier<? extends LiquidBlock> block) {
-    super(id, tagName, type, still);
+  public FlowingFluidObject(Identifier id, @Nullable String tagName, Supplier<? extends F> fluid, @Nullable Supplier<? extends LiquidBlock> block) {
+    super(id, tagName, fluid);
     this.localTag = FluidTags.create(id);
-    this.flowing = flowing;
     this.block = block;
   }
 
@@ -46,11 +43,13 @@ public class FlowingFluidObject<F extends FlowingFluid> extends FluidObject<F> {
   }
 
   /**
-   * Gets the flowing form of this fluid
-   * @return  flowing form
+   * Gets the flowing form of this fluid. Since 26.4 still and flowing are the same fluid, the source flag is part of the fluid state.
+   * @return  The fluid, same as {@link #get()}
+   * @deprecated use {@link #get()}
    */
+  @Deprecated
   public F getFlowing() {
-    return Objects.requireNonNull(flowing.get(), "Fluid object missing flowing fluid");
+    return get();
   }
 
   /**

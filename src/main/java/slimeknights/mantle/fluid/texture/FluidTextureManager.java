@@ -14,17 +14,15 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import slimeknights.mantle.Mantle;
-import slimeknights.mantle.fluid.InvertedFluidType;
-import slimeknights.mantle.fluid.TextureFluidType;
+import slimeknights.mantle.fluid.TexturedFluid;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -49,7 +47,7 @@ public class FluidTextureManager implements PreparableReloadListener {
   /* Instance data */
   private static final FluidTextureManager INSTANCE = new FluidTextureManager();
   /** Map of fluid type to texture, replaced on reload. Volatile as fluid models are baked on a worker thread */
-  private volatile Map<FluidType,FluidTexture> textures = Collections.emptyMap();
+  private volatile Map<Fluid,FluidTexture> textures = Collections.emptyMap();
   /** Fallback texture instance */
   public static final FluidTexture FALLBACK = new FluidTexture(Identifier.parse("block/water_still"), Identifier.parse("block/water_flow"), null, null, 0, -1, -1, false, null, 0, 0);
 
@@ -83,17 +81,16 @@ public class FluidTextureManager implements PreparableReloadListener {
     Map<Identifier,JsonElement> jsons = new HashMap<>();
     SimpleJsonResourceReloadListener.scanDirectory(resourceManager, FileToIdConverter.json(FOLDER), JsonOps.INSTANCE, ExtraCodecs.JSON, jsons);
 
-    // start building fluid type map
-    Map<FluidType, FluidTexture> map = new HashMap<>();
-    Registry<FluidType> fluidTypeRegistry = NeoForgeRegistries.FLUID_TYPES;
+    // start building the fluid map, the files are named after the fluid (NeoForge fluid types, which had the same names, are gone since 26.4)
+    Map<Fluid, FluidTexture> map = new HashMap<>();
 
 
     for (Map.Entry<Identifier,JsonElement> entry : jsons.entrySet()) {
       Identifier id = entry.getKey();
-      // first step is to find the matching fluid type, if there is none ignore the file
-      FluidType type = fluidTypeRegistry.getValue(id);
-      if (type == null || !id.equals(fluidTypeRegistry.getKey(type))) {
-        Mantle.logger.debug("Ignoring fluid texture {} as no fluid type exists with that name", id);
+      // first step is to find the matching fluid, if there is none ignore the file
+      Fluid type = BuiltInRegistries.FLUID.getValue(id);
+      if (type == Fluids.EMPTY || !id.equals(BuiltInRegistries.FLUID.getKey(type))) {
+        Mantle.logger.debug("Ignoring fluid texture {} as no fluid exists with that name", id);
       } else {
         try {
           // parse it if valid
@@ -108,34 +105,34 @@ public class FluidTextureManager implements PreparableReloadListener {
   }
 
   /** Gets the texture for the given fluid */
-  public static FluidTexture getData(FluidType fluid) {
+  public static FluidTexture getData(Fluid fluid) {
     return INSTANCE.textures.getOrDefault(fluid, FALLBACK);
   }
 
   /** Gets the still texture for the given fluid */
-  public static Identifier getStillTexture(FluidType fluid) {
+  public static Identifier getStillTexture(Fluid fluid) {
     return getData(fluid).still();
   }
 
   /** Gets the flowing texture for the given fluid */
-  public static Identifier getFlowingTexture(FluidType fluid) {
+  public static Identifier getFlowingTexture(Fluid fluid) {
     return getData(fluid).flowing();
   }
 
   /** Gets the overlay texture for the given fluid */
   @Nullable
-  public static Identifier getOverlayTexture(FluidType fluid) {
+  public static Identifier getOverlayTexture(Fluid fluid) {
     return getData(fluid).overlay();
   }
 
   /** Gets the camera texture for the given fluid */
   @Nullable
-  public static Identifier getCameraTexture(FluidType fluid) {
+  public static Identifier getCameraTexture(Fluid fluid) {
     return getData(fluid).camera();
   }
 
   /** Gets the still texture for the given fluid */
-  public static int getColor(FluidType fluid) {
+  public static int getColor(Fluid fluid) {
     return getData(fluid).color();
   }
 
@@ -143,12 +140,12 @@ public class FluidTextureManager implements PreparableReloadListener {
   /* Fluid models */
 
   /**
-   * Checks if Mantle handles the client side of the given fluid type automatically.
-   * @param type  Fluid type
+   * Checks if Mantle handles the client side of the given fluid automatically.
+   * @param fluid  Fluid
    * @return  True if Mantle registers its fluid model and client extension
    */
-  public static boolean isMantleFluidType(FluidType type) {
-    return type instanceof TextureFluidType || type instanceof InvertedFluidType;
+  public static boolean isMantleFluid(Fluid fluid) {
+    return fluid instanceof TexturedFluid textured && textured.hasMantleTexture();
   }
 
   /**
@@ -159,7 +156,7 @@ public class FluidTextureManager implements PreparableReloadListener {
    * @return  Unbaked fluid model
    */
   public static FluidModel.Unbaked createModel(Fluid fluid, @Nullable FluidTintSource tint) {
-    FluidTexture texture = getData(fluid.getFluidType());
+    FluidTexture texture = getData(fluid);
     Identifier flowing = texture.flowing();
     if (ClientInvertedFluidType.isInverted(fluid)) {
       flowing = ClientInvertedFluidType.getInvertedTexture(flowing);
@@ -176,18 +173,18 @@ public class FluidTextureManager implements PreparableReloadListener {
    * @see #createModel(Fluid, FluidTintSource)
    */
   public static FluidModel.Unbaked createModel(Fluid fluid) {
-    return createModel(fluid, new Tint(fluid.getFluidType()));
+    return createModel(fluid, new Tint(fluid));
   }
 
   /**
-   * Registers fluid models for all fluids with a Mantle fluid type that do not have a model yet.
+   * Registers fluid models for all Mantle textured fluids that do not have a model yet.
    * Call at {@link net.neoforged.bus.api.EventPriority#LOWEST} so other mods can register their own models first.
    */
   public static void registerFluidModels(RegisterFluidModelsEvent event) {
     for (Fluid fluid : BuiltInRegistries.FLUID) {
-      if (isMantleFluidType(fluid.getFluidType())) {
+      if (isMantleFluid(fluid)) {
         try {
-          event.register(createModel(fluid), fluid);
+          event.register(fluid, createModel(fluid));
         } catch (IllegalStateException e) {
           // the event has no way to query existing models, a duplicate means another mod registered a custom model
           Mantle.logger.debug("Skipping Mantle fluid model for {}: {}", fluid, e.getMessage());
@@ -197,25 +194,25 @@ public class FluidTextureManager implements PreparableReloadListener {
   }
 
   /**
-   * Registers client extensions for all Mantle fluid types that do not have one yet.
+   * Registers client extensions for all Mantle textured fluids that do not have one yet.
    * Call at {@link net.neoforged.bus.api.EventPriority#LOWEST} so other mods can register their own extensions first.
    */
   public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-    for (FluidType type : NeoForgeRegistries.FLUID_TYPES) {
-      if (isMantleFluidType(type) && !event.isFluidTypeRegistered(type)) {
-        event.registerFluidType(type instanceof InvertedFluidType ? new ClientInvertedFluidType(type) : new ClientTextureFluidType(type), type);
+    for (Fluid fluid : BuiltInRegistries.FLUID) {
+      if (isMantleFluid(fluid) && !event.isFluidRegistered(fluid)) {
+        event.registerFluid(ClientInvertedFluidType.isInverted(fluid) ? new ClientInvertedFluidType(fluid) : new ClientTextureFluidType(fluid), fluid);
       }
     }
   }
 
   /**
    * Fluid tint reading the color from the fluid texture at render time, so a resource reload never needs a new model.
-   * @param type  Fluid type to fetch the color for
+   * @param fluid  Fluid to fetch the color for
    */
-  public record Tint(FluidType type) implements FluidTintSource {
+  public record Tint(Fluid fluid) implements FluidTintSource {
     @Override
     public int color(FluidState state) {
-      return getColor(type);
+      return getColor(fluid);
     }
   }
 }

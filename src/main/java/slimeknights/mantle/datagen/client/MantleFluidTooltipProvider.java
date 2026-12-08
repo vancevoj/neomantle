@@ -1,7 +1,7 @@
 package slimeknights.mantle.datagen.client;
 
 import net.minecraft.data.PackOutput;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.datagen.MantleTags;
@@ -18,11 +18,11 @@ public class MantleFluidTooltipProvider extends AbstractFluidTooltipProvider {
 
   @Override
   protected void addFluids() {
-    add("buckets").addUnit("bucket", FluidType.BUCKET_VOLUME);
+    add("buckets").addUnit("bucket", FluidInstance.BUCKET_VOLUME);
     addRedirect(FluidTooltipHandler.DEFAULT_ID, id("buckets"));
     // water divides into bottles then "drops"
     add("water", MantleTags.Fluids.WATER)
-      .addUnit("bucket", FluidType.BUCKET_VOLUME)
+      .addUnit("bucket", FluidInstance.BUCKET_VOLUME)
       .addUnit("bottle", MantleValues.BOTTLE)
       .addUnit("drop", MantleValues.DROP);
     // potions and soup don't bother with buckets, stick with the directly useful units

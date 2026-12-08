@@ -329,6 +329,6 @@ public class ItemRegistryAdapter extends EnumRegistryAdapter<Item> {
    */
   public SpawnEggItem registerSpawnEgg(Supplier<? extends EntityType<? extends Mob>> type, String baseName) {
     String name = baseName + "_spawn_egg";
-    return register(new SpawnEggItem(props(name, UnaryOperator.identity()).spawnEgg(type.get())), name);
+    return register(new SpawnEggItem(props(name, UnaryOperator.identity()).spawns(type.get())), name);
   }
 }

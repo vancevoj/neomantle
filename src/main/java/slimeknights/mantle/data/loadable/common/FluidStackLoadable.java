@@ -9,7 +9,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import slimeknights.mantle.data.loadable.ErrorFactory;
 import slimeknights.mantle.data.loadable.Loadable;
 import slimeknights.mantle.data.loadable.Loadables;
@@ -54,11 +54,11 @@ public class FluidStackLoadable {
 
   /* Optional */
   /** Single item which may be empty with an amount of 1000 */
-  public static final Loadable<FluidStack> OPTIONAL_BUCKET = fixedSize(FluidType.BUCKET_VOLUME);
+  public static final Loadable<FluidStack> OPTIONAL_BUCKET = fixedSize(FluidInstance.BUCKET_VOLUME);
   /** Loadable for a stack that may be empty with variable count */
   public static final RecordLoadable<FluidStack> OPTIONAL_STACK = RecordLoadable.create(FLUID, AMOUNT, (fluid, count) -> makeStack(fluid, count, null));
   /** Loadable for a stack that may be empty with NBT and an amount of 1000 */
-  public static final RecordLoadable<FluidStack> OPTIONAL_BUCKET_NBT = fixedSizeNBT(FluidType.BUCKET_VOLUME);
+  public static final RecordLoadable<FluidStack> OPTIONAL_BUCKET_NBT = fixedSizeNBT(FluidInstance.BUCKET_VOLUME);
   /** Loadable for a stack that may be empty with variable count and NBT */
   public static final RecordLoadable<FluidStack> OPTIONAL_STACK_NBT = new NBTStack(0);
 

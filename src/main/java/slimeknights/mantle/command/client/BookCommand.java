@@ -270,7 +270,7 @@ public class BookCommand {
           GpuTexture colorTexture = Objects.requireNonNull(target.getColorTexture(), "Main render target missing color texture");
           RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(colorTexture, GuiRenderer.CLEAR_COLOR, Objects.requireNonNull(target.getDepthTexture()), 0.0);
           GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(minecraft, renderState, 0, 0);
-          screen.extractRenderState(graphics, 0, 0, 0);
+          screen.extractRenderState(graphics);
           gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
           gameRenderer.useUiLightmap = true;
           try {
@@ -369,7 +369,9 @@ public class BookCommand {
       int blockSize = texture.getFormat().blockSize();
       GpuBuffer buffer = RenderSystem.getDevice().createBuffer(() -> "Mantle book export", GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, (long)width * height * blockSize);
       pending++;
-      RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(texture, buffer, 0L, () -> {
+      // since 26.4 the copy takes no callback, the read back runs as a fenced task once the GPU finished it
+      RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(texture, buffer, 0L, 0, 0, textureHeight - height, width, height);
+      RenderSystem.queueFencedTask(() -> {
         try (GpuBufferSlice.MappedView read = buffer.map(true, false); NativeImage image = new NativeImage(width, height, false)) {
           // rows are stored bottom up, so flip while reading
           for (int y = 0; y < height; y++) {
@@ -394,7 +396,7 @@ public class BookCommand {
           pending--;
           sendMessageIfDone();
         }
-      }, 0, 0, textureHeight - height, width, height);
+      });
     }
 
     /** Marks all pages as queued */
