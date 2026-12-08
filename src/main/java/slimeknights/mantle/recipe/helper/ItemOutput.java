@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.Item;
@@ -17,6 +18,7 @@ import slimeknights.mantle.data.loadable.LoadableCodec;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.common.ItemStackLoadable;
 import slimeknights.mantle.data.loadable.common.NBTLoadable;
+import slimeknights.mantle.data.loadable.common.StackComponents;
 import slimeknights.mantle.data.loadable.field.LoadableField;
 import slimeknights.mantle.data.loadable.primitive.IntLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
@@ -209,7 +211,6 @@ public abstract class ItemOutput implements Supplier<ItemStack> {
   }
 
   /** Class for an output from a tag preference */
-  @RequiredArgsConstructor
   private static class OfTagPreference extends ItemOutput {
     @Getter
     private final TagKey<Item> tag;
@@ -217,7 +218,17 @@ public abstract class ItemOutput implements Supplier<ItemStack> {
     private final int count;
     @Nullable
     private final CompoundTag nbt;
+    /** Registry access from when the output was read, for NBT that refers to registries such as enchantments */
+    @Nullable
+    private final RegistryOps<?> registries;
     private ItemStack cachedResult = null;
+
+    private OfTagPreference(TagKey<Item> tag, int count, @Nullable CompoundTag nbt) {
+      this.tag = tag;
+      this.count = count;
+      this.nbt = nbt;
+      this.registries = nbt == null || nbt.isEmpty() ? null : StackComponents.currentRegistries();
+    }
 
     @Override
     public ItemStack get() {
@@ -231,9 +242,8 @@ public abstract class ItemOutput implements Supplier<ItemStack> {
         if (preference.isEmpty()) {
           return ItemStack.EMPTY;
         }
-        cachedResult = new ItemStack(preference.orElseThrow(), count);
-        // TODO(neoport): 1.21 dropped ItemStack#setTag; applying legacy NBT as a DataComponentPatch needs a
-        // HolderLookup.Provider not available here. Tag-preference outputs with custom NBT no longer apply that NBT.
+        // the NBT is written the 1.20.1 way, so vanilla data becomes components like for stack outputs
+        cachedResult = StackComponents.legacyItem(preference.orElseThrow(), count, nbt, registries);
       }
       return cachedResult;
     }
