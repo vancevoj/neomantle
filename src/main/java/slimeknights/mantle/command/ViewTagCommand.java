@@ -30,8 +30,8 @@ public class ViewTagCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand.requires(source -> MantleCommand.requiresDebugInfoOrOp(source, MantleCommand.PERMISSION_GAME_COMMANDS))
-      .then(TagSourceArgument.argument().then(TagSourceArgument.tagArgument("name").executes(ViewTagCommand::run)));
+    subCommand
+      .then(TagSourceArgument.argument().then(TagSourceArgument.tagArgument("name").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, ViewTagCommand::run))));
   }
 
   /**

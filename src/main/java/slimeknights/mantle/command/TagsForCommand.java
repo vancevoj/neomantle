@@ -83,23 +83,23 @@ public class TagsForCommand {
    * @param subCommand  Command builder
    */
   public static void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
-    subCommand.requires(source -> MantleCommand.requiresDebugInfoOrOp(source, MantleCommand.PERMISSION_GAME_COMMANDS))
+    subCommand
       // by registry ID
-      .then(Commands.literal("id").then(TagSourceArgument.argument().then(TagSourceArgument.valueArgument("name").executes(TagsForCommand::runForId))))
+      .then(Commands.literal("id").then(TagSourceArgument.argument().then(TagSourceArgument.valueArgument("name").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::runForId)))))
       // held item
       .then(Commands.literal("held")
-        .then(Commands.literal("item").executes(TagsForCommand::heldItem))
-        .then(Commands.literal("block").executes(TagsForCommand::heldBlock))
-        .then(Commands.literal("enchantment").executes(TagsForCommand::heldEnchantments))
-        .then(Commands.literal("fluid").executes(TagsForCommand::heldFluid))
-        .then(Commands.literal("entity").executes(TagsForCommand::heldEntity))
-        .then(Commands.literal("potion").executes(TagsForCommand::heldPotion)))
+        .then(Commands.literal("item").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::heldItem)))
+        .then(Commands.literal("block").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::heldBlock)))
+        .then(Commands.literal("enchantment").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::heldEnchantments)))
+        .then(Commands.literal("fluid").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::heldFluid)))
+        .then(Commands.literal("entity").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::heldEntity)))
+        .then(Commands.literal("potion").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::heldPotion))))
       // targeted
       .then(Commands.literal("targeted")
-        .then(Commands.literal("block").executes(TagsForCommand::targetedBlock))
-        .then(Commands.literal("block_entity").executes(TagsForCommand::targetedTileEntity))
-        .then(Commands.literal("fluid").executes(TagsForCommand::targetedFluid))
-        .then(Commands.literal("entity").executes(TagsForCommand::targetedEntity)));
+        .then(Commands.literal("block").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::targetedBlock)))
+        .then(Commands.literal("block_entity").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::targetedTileEntity)))
+        .then(Commands.literal("fluid").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::targetedFluid)))
+        .then(Commands.literal("entity").executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, TagsForCommand::targetedEntity))));
   }
 
   /**

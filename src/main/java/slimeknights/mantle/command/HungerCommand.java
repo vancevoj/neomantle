@@ -1,7 +1,7 @@
 package slimeknights.mantle.command;
 
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -66,10 +66,10 @@ public class HungerCommand {
     public void register(LiteralArgumentBuilder<CommandSourceStack> subCommand) {
       subCommand.then(Commands.literal(name)
         .then(Commands.argument("targets", EntityArgument.players())
-          .then(Commands.argument("hunger", IntegerArgumentType.integer(0, 20))
+          .then(Commands.argument("hunger", IntegerArgument.integer(0, 20))
             .executes(context -> run(context, defaultSaturation))
-            .then(Commands.argument("saturation", FloatArgumentType.floatArg(0))
-              .executes(context -> run(context, FloatArgumentType.getFloat(context, "saturation")))))));
+            .then(Commands.argument("saturation", FloatArgument.floatArg(0))
+              .executes(context -> run(context, FloatArgument.getFloat(context, "saturation")))))));
     }
 
     /** Applies the arguments to the food stats */
@@ -78,7 +78,7 @@ public class HungerCommand {
     /** Applies this to the given context */
     public int run(CommandContext<CommandSourceStack> context, float saturation) throws CommandSyntaxException {
       Collection<ServerPlayer> players = EntityArgument.getPlayers(context, "targets");
-      int hunger = IntegerArgumentType.getInteger(context, "hunger");
+      int hunger = IntegerArgument.getInteger(context, "hunger");
 
       // apply to each player
       for (Player player : players) {
