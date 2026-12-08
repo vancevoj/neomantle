@@ -1,49 +1,32 @@
 package slimeknights.mantle.registration.deferred;
 
-import com.mojang.brigadier.arguments.ArgumentType;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
-import net.minecraft.commands.synchronization.SingletonArgumentInfo;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
-import slimeknights.mantle.registration.RegistrationHelper;
 
 import java.util.function.Supplier;
 
-/** Register for argument types that automatically handles registering with {@link ArgumentTypeInfos#registerByClass(Class, ArgumentTypeInfo)} */
+/**
+ * Register for command argument types.
+ * <p>
+ * Since 26.4 an argument type is a {@link SerializableArgument} whose {@link SerializableArgument#type()} returns a
+ * {@link SerializableArgument.Type} (codec and stream codec), and that type is what gets registered. Context free
+ * arguments without settings use {@link SerializableArgument#singletonType(SerializableArgument)}.
+ */
 @SuppressWarnings("UnusedReturnValue")
-public class ArgumentTypeDeferredRegister extends DeferredRegisterWrapper<ArgumentTypeInfo<?,?>> {
+public class ArgumentTypeDeferredRegister extends DeferredRegisterWrapper<SerializableArgument.Type<?>> {
   public ArgumentTypeDeferredRegister(String modID) {
     super(Registries.COMMAND_ARGUMENT_TYPE, modID);
   }
 
   /**
    * Registers an argument type
-   * @param name           Name of the argument
-   * @param argumentClass  Class of the argument
-   * @param supplier       Supplier to the argument info
-   * @param <A>  Argument type
-   * @param <T>  Argument info template type
-   * @param <I>  Argument info type
+   * @param name  Name of the argument
+   * @param type  Supplier to the argument type, normally a static field of the argument class
+   * @param <A>  Argument class
    * @return  Registry object
    */
-  public <A extends ArgumentType<?>,T extends ArgumentTypeInfo.Template<A>,I extends ArgumentTypeInfo<A,T>> DeferredHolder<? super I, I> register(String name, Class<? super A> argumentClass, Supplier<I> supplier) {
-    return register.register(name, () -> {
-      I info = supplier.get();
-      ArgumentTypeInfos.registerByClass(RegistrationHelper.genericArgumentType(argumentClass), info);
-      return info;
-    });
-  }
-
-  /**
-   * Registers a context free singleton argument
-   * @param name           Name of the argument
-   * @param argumentClass  Class of the argument
-   * @param supplier       Supplier to the argument default
-   * @param <A>  Argument type
-   * @return  Registry object
-   */
-  public <A extends ArgumentType<?>> DeferredHolder<? super SingletonArgumentInfo<A>, SingletonArgumentInfo<A>> registerSingleton(String name, Class<A> argumentClass, Supplier<A> supplier) {
-    return register(name, argumentClass, () -> SingletonArgumentInfo.contextFree(supplier));
+  public <A extends SerializableArgument<?>> DeferredHolder<SerializableArgument.Type<?>, SerializableArgument.Type<A>> register(String name, Supplier<SerializableArgument.Type<A>> type) {
+    return register.register(name, type);
   }
 }

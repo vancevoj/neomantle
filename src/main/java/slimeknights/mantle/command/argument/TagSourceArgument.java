@@ -8,7 +8,9 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess.RegistryEntry;
@@ -22,7 +24,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import static net.minecraft.commands.synchronization.SuggestionProviders.register;
 import static slimeknights.mantle.Mantle.getResource;
 
 /**
@@ -45,25 +46,25 @@ public class TagSourceArgument {
   /** Suggestion provider for all tags or values in a registry */
   public static SuggestionProvider<CommandSourceStack> ENTRY;
 
-  /** Creates and registers all suggestion providers */
+  /** Creates all suggestion providers. Since 26.4 the client asks the server for these suggestions. */
   @Internal
   public static void registerSuggestions() {
-    SOURCE = register(getResource("tag_source"), (context, builder) ->
-      SharedSuggestionProvider.suggestResource(allKeys(context).map(ResourceKey::identifier), builder));
-    TAG = register(getResource("tag_source_tag"), (context, builder) -> {
-      TagSource<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.tagKeys().map(TagKey::location), builder);
+    SOURCE = SuggestionProviders.serverOnly((server, context, builder) ->
+      SuggestionContext.suggestResource(allKeys(server).map(ResourceKey::identifier), builder));
+    TAG = SuggestionProviders.serverOnly((server, context, builder) -> {
+      TagSource<?> result = get(server, context);
+      return SuggestionContext.suggestResource(result.tagKeys().map(TagKey::location), builder);
     });
-    VALUE = register(getResource("tag_source_value"), (context, builder) -> {
-      TagSource<?> result = get(context);
-      return SharedSuggestionProvider.suggestResource(result.valueKeys(), builder);
+    VALUE = SuggestionProviders.serverOnly((server, context, builder) -> {
+      TagSource<?> result = get(server, context);
+      return SuggestionContext.suggestResource(result.valueKeys(), builder);
     });
-    ENTRY = register(getResource("tag_source_entry"), (context, builder) -> {
-      TagSource<?> result = get(context);
+    ENTRY = SuggestionProviders.serverOnly((server, context, builder) -> {
+      TagSource<?> result = get(server, context);
       // entries
-      SharedSuggestionProvider.suggestResource(result.valueKeys(), builder);
+      SuggestionContext.suggestResource(result.valueKeys(), builder);
       // tags
-      SharedSuggestionProvider.suggestResource(result.tagKeys().map(TagKey::location), builder, "#");
+      SuggestionContext.suggestResource(result.tagKeys().map(TagKey::location), builder, "#");
       return builder.buildFuture();
     });
   }
@@ -106,18 +107,23 @@ public class TagSourceArgument {
     return Commands.argument(key, ResourceOrTagKeyArgument.key()).suggests(ENTRY);
   }
 
-  /** Gets a stream of all tag source keys */
-  public static Stream<TagSource<?>> allSources(CommandContext<? extends SharedSuggestionProvider> context) {
+  /** Gets a stream of all tag sources */
+  public static Stream<TagSource<?>> allSources(CommandContext<CommandSourceStack> context) {
+    return allSources(context.getSource().getServer());
+  }
+
+  /** Gets a stream of all tag sources */
+  public static Stream<TagSource<?>> allSources(MinecraftServer server) {
     return Stream.concat(
-      context.getSource().registryAccess().registries().map(entry -> new RegistryTagSource<>(entry.value())),
+      server.registryAccess().registries().map(entry -> new RegistryTagSource<>(entry.value())),
       CUSTOM_TAG_SOURCES.values().stream()
     );
   }
 
   /** Gets a stream of all tag source keys */
-  public static Stream<ResourceKey<? extends Registry<?>>> allKeys(CommandContext<? extends SharedSuggestionProvider> context) {
+  public static Stream<ResourceKey<? extends Registry<?>>> allKeys(MinecraftServer server) {
     return Stream.concat(
-      context.getSource().registryAccess().registries().map(RegistryEntry::key),
+      server.registryAccess().registries().map(RegistryEntry::key),
       CUSTOM_TAG_SOURCES.keySet().stream()
     );
   }
@@ -126,7 +132,12 @@ public class TagSourceArgument {
   /* Argument fetching */
 
   /** Gets the result of this argument */
-  public static TagSource<?> get(CommandContext<? extends SharedSuggestionProvider> context) throws CommandSyntaxException {
+  public static TagSource<?> get(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    return get(context.getSource().getServer(), context);
+  }
+
+  /** Gets the result of this argument from the registries of the server */
+  public static TagSource<?> get(MinecraftServer server, CommandContext<?> context) throws CommandSyntaxException {
     Identifier id = context.getArgument("type", Identifier.class);
     ResourceKey<? extends Registry<?>> key = ResourceKey.createRegistryKey(id);
     // try a custom source first, saves a lookup to the registry
@@ -134,7 +145,7 @@ public class TagSourceArgument {
     if (custom != null) {
       return custom;
     }
-    return new RegistryTagSource<>(context.getSource().registryAccess()
+    return new RegistryTagSource<>(server.registryAccess()
       .lookup(key)
       .orElseThrow(() -> NOT_FOUND.create(id)));
   }

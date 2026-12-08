@@ -11,8 +11,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.RegistryOps.HolderLookupAdapter;
-import net.minecraft.resources.RegistryOps.RegistryInfoLookup;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.common.conditions.ICondition.IContext;
 import slimeknights.mantle.data.loadable.ErrorFactory;
@@ -67,8 +65,8 @@ public class ContextKey<T> implements Key<T> {
   public static TypedMapBuilder withOps(TypedMapBuilder builder, DynamicOps<?> ops) {
     if (ops instanceof RegistryOps<?> registryOps) {
       builder.put(REGISTRY_OPS, registryOps.withParent(JsonOps.INSTANCE));
-      if (registryOps.lookupProvider instanceof HolderLookupAdapter adapter) {
-        builder.put(REGISTRIES, adapter.lookupProvider);
+      if (registryOps.getterProvider instanceof HolderLookup.Provider registries) {
+        builder.put(REGISTRIES, registries);
       }
     }
     return builder;
@@ -136,12 +134,7 @@ public class ContextKey<T> implements Key<T> {
     }
     HolderGetter.Provider getters = conditionRegistries(context);
     if (getters != null) {
-      return RegistryOps.create(JsonOps.INSTANCE, new RegistryInfoLookup() {
-        @Override
-        public <E> Optional<HolderGetter<E>> lookup(ResourceKey<? extends Registry<? extends E>> registryKey) {
-          return getters.<E>lookup(registryKey).map(getter -> getter);
-        }
-      });
+      return RegistryOps.create(JsonOps.INSTANCE, getters);
     }
     RegistryOps<JsonElement> decodeOps = DECODE_OPS.get();
     if (decodeOps != null) {
@@ -158,7 +151,7 @@ public class ContextKey<T> implements Key<T> {
   public static <E> Optional<HolderGetter<E>> getter(TypedMap context, ResourceKey<? extends Registry<? extends E>> registryKey) {
     RegistryOps<JsonElement> ops = context.get(REGISTRY_OPS);
     if (ops != null) {
-      Optional<HolderGetter<E>> getter = ops.<E>getter(registryKey);
+      Optional<HolderGetter<E>> getter = ops.<E>getter(registryKey).map(found -> found);
       if (getter.isPresent()) {
         return getter;
       }
@@ -176,7 +169,7 @@ public class ContextKey<T> implements Key<T> {
     }
     RegistryOps<JsonElement> decodeOps = DECODE_OPS.get();
     if (decodeOps != null) {
-      return decodeOps.getter(registryKey);
+      return decodeOps.<E>getter(registryKey).map(found -> found);
     }
     return Optional.empty();
   }

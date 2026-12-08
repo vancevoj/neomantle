@@ -5,8 +5,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.synchronization.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
@@ -32,25 +31,26 @@ public class MantleClientCommand {
   @SuppressWarnings("deprecation")
   public static void init() {
     // register arguments
-    REGISTERED_BOOKS = SuggestionProviders.register(Mantle.getResource("registered_books"), (context, builder) ->
-      SharedSuggestionProvider.suggestResource(BookLoader.getAllBooks(), builder));
-    REGISTERED_BOOK_DOMAINS = SuggestionProviders.register(Mantle.getResource("registered_book_domains"), (context, builder) ->
-      SharedSuggestionProvider.suggest(BookLoader.getAllBooks().stream().map(Identifier::getNamespace).distinct(), builder));
+    // client commands are never sent anywhere, so their suggestions stay plain local providers
+    REGISTERED_BOOKS = (context, builder) ->
+      SuggestionContext.suggestResource(BookLoader.getAllBooks(), builder);
+    REGISTERED_BOOK_DOMAINS = (context, builder) ->
+      SuggestionContext.suggest(BookLoader.getAllBooks().stream().map(Identifier::getNamespace).distinct(), builder);
 
     // source command suggestions
     // atlases are owned by the atlas manager since 1.21.9, keyed by the ID of their definition in the atlases folder
     ClientSourcesCommand.registerMinecraft("atlases", (context, builder) -> {
       List<Identifier> atlases = new ArrayList<>();
       Minecraft.getInstance().getAtlasManager().forEach((id, atlas) -> atlases.add(id));
-      return SharedSuggestionProvider.suggestResource(atlases, builder);
+      return SuggestionContext.suggestResource(atlases, builder);
     });
     ClientSourcesCommand.registerMinecraft("blockstates", (context, builder)
-      -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder));
+      -> SuggestionContext.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder));
     ClientSourcesCommand.register("item_models", "models/item", ".json", (context, builder)
-      -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder));
+      -> SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), builder));
     // client item definitions, used to select the model for an item since 1.21.4
     ClientSourcesCommand.registerMinecraft("items", (context, builder)
-      -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder));
+      -> SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), builder));
 
     // add command listener
     NeoForge.EVENT_BUS.addListener(MantleClientCommand::registerCommand);

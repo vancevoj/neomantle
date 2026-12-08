@@ -1,42 +1,66 @@
 package slimeknights.mantle.command.argument;
 
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.commands.CommandBuildContext;
+import com.mojang.serialization.MapCodec;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.SharedSuggestionProvider.ElementSuggestionType;
-import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionContext.ElementSuggestionType;
 import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagEntry;
 import net.minecraft.tags.TagKey;
-import slimeknights.mantle.command.argument.ResourceOrTagKeyArgument.Result;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
-/** Argument that can be either a tag or a value. Like {@link net.minecraft.commands.arguments.ResourceOrTagKeyArgument} but without a required registry. */
-public record ResourceOrTagKeyArgument<T>(@Nullable ResourceKey<? extends Registry<T>> registry) implements ArgumentType<Result> {
+/**
+ * Argument that can be either a tag or a value. Like vanilla's resource or tag arguments but without a required registry,
+ * and without checking that the value or tag exists.
+ */
+public record ResourceOrTagKeyArgument<T>(@Nullable ResourceKey<? extends Registry<T>> registry) implements SerializableArgument.ContextFree<ResourceOrTagKeyArgument.Result> {
   private static final Collection<String> EXAMPLES = Arrays.asList("foo", "foo:bar", "012", "#skeletons", "#minecraft:skeletons");
 
-  /** Creates an argument */
-  public static ResourceOrTagKeyArgument<?> key() {
-    return new ResourceOrTagKeyArgument<>(null);
+  /* Serializing, since 26.4 every argument type sent to clients needs a codec and a stream codec */
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private static final MapCodec<ResourceOrTagKeyArgument<?>> MAP_CODEC = Identifier.CODEC.optionalFieldOf("registry").xmap(
+    registry -> new ResourceOrTagKeyArgument(registry.map(ResourceKey::createRegistryKey).orElse(null)),
+    argument -> Optional.ofNullable(argument.registry).map(ResourceKey::identifier));
+  /** Same layout as before 26.4: the registry ID, or an empty string for no registry */
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private static final StreamCodec<ByteBuf, ResourceOrTagKeyArgument<?>> STREAM_CODEC = ByteBufCodecs.STRING_UTF8.map(
+    str -> new ResourceOrTagKeyArgument(str.isEmpty() ? null : ResourceKey.createRegistryKey(Identifier.parse(str))),
+    argument -> argument.registry == null ? "" : argument.registry.identifier().toString());
+  /** Argument type, registered as {@code mantle:resource_or_tag_key} */
+  public static final SerializableArgument.Type<ResourceOrTagKeyArgument<?>> TYPE = new SerializableArgument.Type<>(MAP_CODEC, STREAM_CODEC);
+
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  @Override
+  public SerializableArgument.Type<? extends SerializableArgument.ContextFree<Result>> type() {
+    return (SerializableArgument.Type) TYPE;
   }
 
   /** Creates an argument */
-  public static <T> ResourceOrTagKeyArgument<T> registry(ResourceKey<? extends Registry<T>> registry) {
-    return new ResourceOrTagKeyArgument<>(registry);
+  public static ArgumentType<Result> key() {
+    return new ResourceOrTagKeyArgument<>(null).toBrigadier();
+  }
+
+  /** Creates an argument */
+  public static <T> ArgumentType<Result> registry(ResourceKey<? extends Registry<T>> registry) {
+    return new ResourceOrTagKeyArgument<>(registry).toBrigadier();
   }
 
   /** Gets the result */
@@ -61,9 +85,9 @@ public record ResourceOrTagKeyArgument<T>(@Nullable ResourceKey<? extends Regist
   }
 
   @Override
-  public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-    if (registry != null && context.getSource() instanceof SharedSuggestionProvider suggestions) {
-      return suggestions.suggestRegistryElements(registry, ElementSuggestionType.ALL, builder, context, value -> true);
+  public CompletableFuture<Suggestions> listSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
+    if (registry != null) {
+      return context.getSource().suggestRegistryElements(context, registry, ElementSuggestionType.ALL, builder);
     }
     return Suggestions.empty();
   }
@@ -109,58 +133,6 @@ public record ResourceOrTagKeyArgument<T>(@Nullable ResourceKey<? extends Regist
         return '#' + location.toString();
       }
       return location.toString();
-    }
-  }
-
-  /** Apparently you need all this to serialize argument info */
-  public static class Info<T> implements ArgumentTypeInfo<ResourceOrTagKeyArgument<T>, ResourceOrTagKeyArgument.Info<T>.Template> {
-    @Override
-    public void serializeToJson(Template template, JsonObject json) {
-      if (template.registry != null) {
-        json.addProperty("registry", template.registry.identifier().toString());
-      }
-    }
-
-    @Override
-    public void serializeToNetwork(Template template, FriendlyByteBuf buffer) {
-      if (template.registry != null) {
-        buffer.writeIdentifier(template.registry.identifier());
-      } else {
-        buffer.writeUtf("");
-      }
-    }
-
-    @Override
-    public Template deserializeFromNetwork(FriendlyByteBuf buffer) {
-      String str = buffer.readUtf(Short.MAX_VALUE);
-      if (str.isEmpty()) {
-        return new Template(null);
-      }
-      return new Template(ResourceKey.createRegistryKey(Identifier.parse(str)));
-    }
-
-    @Override
-    public Template unpack(ResourceOrTagKeyArgument<T> argument) {
-      return new Template(argument.registry);
-    }
-
-    public class Template implements ArgumentTypeInfo.Template<ResourceOrTagKeyArgument<T>> {
-      @Nullable
-      private final ResourceKey<? extends Registry<T>> registry;
-
-      public Template(@Nullable ResourceKey<? extends Registry<T>> registry) {
-        this.registry = registry;
-      }
-
-      @Override
-      public ResourceOrTagKeyArgument<T> instantiate(CommandBuildContext commandBuildContext) {
-        return new ResourceOrTagKeyArgument<>(registry);
-      }
-
-      @Override
-      public ArgumentTypeInfo<ResourceOrTagKeyArgument<T>, ?> type() {
-        return Info.this;
-      }
     }
   }
 }

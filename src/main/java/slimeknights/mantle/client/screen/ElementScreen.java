@@ -2,7 +2,7 @@ package slimeknights.mantle.client.screen;
 
 import lombok.AllArgsConstructor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -63,6 +63,6 @@ public class ElementScreen {
    * @param color Tint in ARGB format, the alpha is required (use {@code 0xFFFFFFFF} or {@code -1} for no tint)
    */
   public void drawWithColor(GuiGraphicsExtractor graphics, int xPos, int yPos, int color) {
-    graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture, xPos, yPos, this.x, this.y, this.w, this.h, this.texW, this.texH, color);
+    graphics.blit(GuiPipeline.TEXTURED, this.texture, xPos, yPos, this.x, this.y, this.w, this.h, this.texW, this.texH, color);
   }
 }

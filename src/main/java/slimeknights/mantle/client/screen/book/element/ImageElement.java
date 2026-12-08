@@ -2,7 +2,7 @@ package slimeknights.mantle.client.screen.book.element;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -86,7 +86,7 @@ public class ImageElement extends SizedBookElement {
       // color multiplier is RGB, tint carries the alpha
       int color = ARGB.multiply(ARGB.opaque(this.colorMultiplier), tint);
       Identifier texture = requireNonNullElse(this.image.location, MissingTextureAtlasSprite.getLocation());
-      graphics.blit(RenderPipelines.GUI_TEXTURED, texture, this.x, this.y, this.image.u, this.image.v, this.width, this.height, this.image.uw, this.image.vh, this.image.texWidth, this.image.texHeight, color);
+      graphics.blit(GuiPipeline.TEXTURED, texture, this.x, this.y, this.image.u, this.image.v, this.width, this.height, this.image.uw, this.image.vh, this.image.texWidth, this.image.texHeight, color);
     }
     else {
       Matrix3x2fStack matrices = graphics.pose();

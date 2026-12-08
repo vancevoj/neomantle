@@ -1,7 +1,6 @@
 package slimeknights.mantle;
 
 import net.minecraft.util.Util;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -214,9 +213,7 @@ public class Mantle {
       }
     }
     else if (key == Registries.COMMAND_ARGUMENT_TYPE) {
-      ResourceOrTagKeyArgument.Info<?> info = new ResourceOrTagKeyArgument.Info<>();
-      event.register(Registries.COMMAND_ARGUMENT_TYPE, getResource("resource_or_tag_key"), () -> info);
-      ArgumentTypeInfos.registerByClass(RegistrationHelper.genericArgumentType(ResourceOrTagKeyArgument.class), info);
+      event.register(Registries.COMMAND_ARGUMENT_TYPE, getResource("resource_or_tag_key"), () -> ResourceOrTagKeyArgument.TYPE);
     }
     else {
       MantleLoot.registerGlobalLootModifiers(event);
