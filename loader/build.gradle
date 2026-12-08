@@ -1,0 +1,195 @@
+// The Neo Mantle jar players download: an FML 4 service layer jar with one candidate locator, and the byte identical
+// Neo Mantle mod jar nested inside. Standalone build, not part of the mod build. See README.md.
+//
+//   ./gradlew loaderJar -PmodJar=/path/NeoMantle-1.21.1-1.21.0-vNN.jar [-PloaderOut=/path/out.jar]
+//   ./gradlew test [-PofficialMantleJars=DIR]
+import java.security.MessageDigest
+import java.time.LocalDateTime
+import java.util.jar.Manifest
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+plugins {
+    id 'java'
+}
+
+group = 'slimeknights.mantle'
+version = '1'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'NeoForged'
+        url = 'https://maven.neoforged.net/releases'
+        content { includeGroupByRegex 'net\\.neoforged.*|cpw\\.mods.*|net\\.minecraftforge.*' }
+    }
+    maven {
+        name = 'Mojang'
+        url = 'https://libraries.minecraft.net'
+        content { includeGroup 'com.mojang' }
+    }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-Xlint:all,-serial,-processing']
+}
+
+dependencies {
+    // oldest FML in Neo Mantle's loader range: NeoForge 21.1.1 ships FML 4.0.24
+    compileOnly 'net.neoforged.fancymodloader:loader:4.0.24'
+    compileOnly 'cpw.mods:securejarhandler:3.0.8'
+    testImplementation 'net.neoforged.fancymodloader:loader:4.0.24'
+    testImplementation 'cpw.mods:securejarhandler:3.0.8'
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// -PofficialMantleJars=DIR also runs OfficialMantleTest.realJars against real Mantle and Ceramics jars
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    maxHeapSize = '1g'
+    // JarContents opens a union file system, which needs this (the game's own JVM arguments have it too)
+    jvmArgs '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'
+    // FML's log4j configuration on the test classpath writes logs/ into the working directory: keep it in build/
+    File work = layout.buildDirectory.dir('test-run').get().asFile
+    workingDir = work
+    doFirst { work.mkdirs() }
+    systemProperty 'nm.officialMantleJars', project.findProperty('officialMantleJars') ?: ''
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+static String sha256(byte[] data) {
+    MessageDigest.getInstance('SHA-256').digest(data).encodeHex().toString()
+}
+
+tasks.register('loaderJar') {
+    group = 'build'
+    description = 'Wraps a plain Neo Mantle mod jar (-PmodJar=path) into the jar players download.'
+    dependsOn tasks.named('classes')
+    inputs.files(sourceSets.main.output)
+    outputs.upToDateWhen { false }
+    doLast {
+        if (!project.hasProperty('modJar')) {
+            throw new GradleException('loaderJar needs -PmodJar=/path/to/NeoMantle-1.21.1-1.21.0-vNN.jar')
+        }
+        File modJar = file(project.property('modJar'))
+        if (!modJar.isFile()) {
+            throw new GradleException("${modJar} does not exist")
+        }
+        byte[] modBytes = modJar.bytes
+        String modSha = sha256(modBytes)
+
+        Manifest modManifest = new Manifest()
+        byte[] neoToml
+        Map<String, byte[]> logos = new TreeMap<>()
+        new ZipFile(modJar).withCloseable { zf ->
+            if (zf.entries().toList().any { it.name.startsWith('META-INF/neomantle/') }) {
+                throw new GradleException("${modJar.name} is already a loader jar; pass the plain mod jar from build/libs")
+            }
+            def mfEntry = zf.getEntry('META-INF/MANIFEST.MF')
+            if (mfEntry != null) {
+                modManifest = new Manifest(zf.getInputStream(mfEntry))
+            }
+            def tomlEntry = zf.getEntry('META-INF/neoforge.mods.toml')
+            if (tomlEntry == null) {
+                throw new GradleException("${modJar.name} has no META-INF/neoforge.mods.toml, it is not the Neo Mantle mod jar")
+            }
+            neoToml = zf.getInputStream(tomlEntry).bytes
+            String toml = new String(neoToml, 'UTF-8')
+            if (!(toml =~ /(?m)^\s*modId\s*=\s*["']mantle["']/).find() || !(toml =~ /(?m)^\s*displayName\s*=\s*["']Neo Mantle["']/).find()) {
+                throw new GradleException("${modJar.name} is not Neo Mantle (its neoforge.mods.toml needs modId \"mantle\" and displayName \"Neo Mantle\")")
+            }
+            // the logo the toml names, and the PNGs at the jar root (Neo Mantle has Mantle.png there and no logoFile)
+            def m = toml =~ /(?m)^\s*logoFile\s*=\s*["']([^"']+)["']/
+            if (m.find() && zf.getEntry(m.group(1)) != null) {
+                logos.put(m.group(1), zf.getInputStream(zf.getEntry(m.group(1))).bytes)
+            }
+            zf.entries().toList().findAll { !it.directory && !it.name.contains('/') && it.name.toLowerCase(Locale.ROOT).endsWith('.png') }.each {
+                logos.put(it.name, zf.getInputStream(it).bytes)
+            }
+        }
+        String version = modManifest.mainAttributes.getValue('Implementation-Version') ?: 'unknown'
+        File out = project.hasProperty('loaderOut') ? file(project.property('loaderOut')) : layout.buildDirectory.file("loader/${modJar.name}").get().asFile
+        out.parentFile.mkdirs()
+
+        // launchers read the outer jar: same manifest attributes (Implementation-Version), same neoforge.mods.toml and
+        // logo. FML never reads them from this jar, because the services entry puts it in the service layer.
+        Manifest mf = new Manifest()
+        mf.mainAttributes.putAll(modManifest.mainAttributes)
+        mf.mainAttributes.putValue('Manifest-Version', '1.0')
+        mf.mainAttributes.putValue('Automatic-Module-Name', 'neomantle.loader')
+        mf.mainAttributes.putValue('NeoMantle-Loader-Mod', modJar.name)
+        mf.mainAttributes.putValue('NeoMantle-Loader-Mod-SHA256', modSha)
+        ByteArrayOutputStream mfBytes = new ByteArrayOutputStream()
+        mf.write(mfBytes)
+
+        // loader classes and resources, sorted so the jar is the same on every machine
+        Map<String, File> tree = new TreeMap<>()
+        def addTree = { File dir ->
+            if (dir != null && dir.exists()) {
+                dir.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                    tree.put(dir.toPath().relativize(f.toPath()).toString().replace('\\', '/'), f)
+                }
+            }
+        }
+        sourceSets.main.output.classesDirs.each { addTree(it) }
+        addTree(sourceSets.main.output.resourcesDir)
+        if (!tree.keySet().any { it.startsWith('META-INF/services/') } || tree.keySet().any { it.startsWith('slimeknights/') }) {
+            throw new GradleException('the loader classes or the services entry are missing')
+        }
+
+        // fixed local time (no time zone involved) and fixed order: the same input gives the same jar
+        LocalDateTime time = LocalDateTime.of(1980, 2, 1, 0, 0)
+        Set<String> written = [] as Set
+        def put = { ZipOutputStream zos, String entryName, byte[] data, boolean stored ->
+            if (!written.add(entryName)) {
+                throw new GradleException("duplicate entry ${entryName}")
+            }
+            ZipEntry e = new ZipEntry(entryName)
+            e.timeLocal = time
+            if (stored) {
+                CRC32 crc = new CRC32()
+                crc.update(data)
+                e.method = ZipEntry.STORED
+                e.size = data.length
+                e.compressedSize = data.length
+                e.crc = crc.value
+            }
+            zos.putNextEntry(e)
+            zos.write(data)
+            zos.closeEntry()
+        }
+        String nestedName = "META-INF/neomantle/mod/${modJar.name}"
+        new ZipOutputStream(new FileOutputStream(out)).withCloseable { zos ->
+            put(zos, 'META-INF/MANIFEST.MF', mfBytes.toByteArray(), false)
+            put(zos, 'META-INF/neoforge.mods.toml', neoToml, false)
+            logos.each { name, data -> put(zos, name, data, false) }
+            tree.each { rel, f -> put(zos, rel, f.bytes, false) }
+            put(zos, nestedName, modBytes, true)
+        }
+
+        // the nested copy must be byte identical to the input mod jar, and stored
+        new ZipFile(out).withCloseable { zf ->
+            ZipEntry e = zf.getEntry(nestedName)
+            byte[] nested = zf.getInputStream(e).bytes
+            if (e.method != ZipEntry.STORED || sha256(nested) != modSha) {
+                throw new GradleException("nested mod jar (method ${e.method}, SHA-256 ${sha256(nested)}) differs from input ${modSha}")
+            }
+        }
+        logger.lifecycle("loader jar ${out} (Neo Mantle ${version}, nested mod SHA-256 ${modSha}, jar SHA-256 ${sha256(out.bytes)})")
+    }
+}
