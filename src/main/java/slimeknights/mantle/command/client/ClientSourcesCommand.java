@@ -42,7 +42,8 @@ public class ClientSourcesCommand {
 
   /** Suggests values using the passed suggestion provider */
   public static void register(String argument, String folder, String extension, SuggestionProvider<CommandSourceStack> suggestionProvider) {
-    FOLDERS.add(new SourceFolder(argument, folder, extension, suggestionProvider));
+    // since 26.4 client command suggestions must be custom suggestions
+    FOLDERS.add(new SourceFolder(argument, folder, extension, MantleClientCommand.clientSuggestions(suggestionProvider)));
   }
 
   public static void registerMinecraft(String folder, SuggestionProvider<CommandSourceStack> suggestionProvider) {
