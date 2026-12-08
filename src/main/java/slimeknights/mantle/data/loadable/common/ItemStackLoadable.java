@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -103,6 +104,18 @@ public class ItemStackLoadable {
     return data != null && !data.isEmpty() || !getComponents(stack).isEmpty();
   }
 
+  /**
+   * Makes an item stack from JSON NBT, which is written the 1.20.1 way: vanilla data such as potions or enchantments
+   * becomes components, the rest custom data. See {@link StackComponents}.
+   */
+  private static ItemStack makeLegacyStack(Item item, int count, @Nullable CompoundTag nbt, TypedMap context) {
+    if (item == Items.AIR || count == 0) {
+      return ItemStack.EMPTY;
+    }
+    RegistryOps<?> registries = ContextKey.jsonOps(context) instanceof RegistryOps<?> ops ? ops : null;
+    return StackComponents.legacyItem(item, count, nbt, registries);
+  }
+
   /** Gets the component changes on the stack besides custom data, which is serialized as NBT */
   private static DataComponentPatch getComponents(ItemStack stack) {
     return stack.getComponentsPatch().forget(type -> type == DataComponents.CUSTOM_DATA);
@@ -144,7 +157,7 @@ public class ItemStackLoadable {
       if (this == READ_COUNT) {
         count = COUNT.get(json, context);
       }
-      ItemStack stack = makeStack(ITEM.get(json, context), count, NBT.get(json, context));
+      ItemStack stack = makeLegacyStack(ITEM.get(json, context), count, NBT.get(json, context), context);
       if (!stack.isEmpty() && json.has(COMPONENTS)) {
         stack.applyComponents(parseComponents(json.get(COMPONENTS), context));
       }
@@ -193,9 +206,14 @@ public class ItemStackLoadable {
       if (this == READ_COUNT) {
         count = COUNT.decode(buffer, context);
       }
-      // NBT is stored as the custom data component since 1.20.5
+      // NBT is stored as the custom data component since 1.20.5, other components ride along inside it
       CompoundTag nbt = buffer.readNbt();
-      return makeStack(item, count, nbt);
+      DataComponentPatch components = StackComponents.fromPacket(nbt, buffer);
+      ItemStack stack = makeStack(item, count, nbt);
+      if (components != null && !stack.isEmpty()) {
+        stack.applyComponents(components);
+      }
+      return stack;
     }
 
     @Override
@@ -204,7 +222,7 @@ public class ItemStackLoadable {
       if (this == READ_COUNT) {
         COUNT.encode(buffer, stack);
       }
-      buffer.writeNbt(getTag(stack));
+      buffer.writeNbt(StackComponents.toPacket(stack, buffer));
     }
   }
 }
