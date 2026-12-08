@@ -1,0 +1,2 @@
+// Neo Mantle loader: a standalone build, not part of the Neo Mantle mod build. See README.md.
+rootProject.name = 'neomantle-loader'
