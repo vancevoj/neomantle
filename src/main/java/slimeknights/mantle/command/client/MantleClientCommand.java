@@ -1,5 +1,12 @@
 package slimeknights.mantle.command.client;
 
+import java.util.concurrent.CompletableFuture;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.client.Minecraft;
@@ -31,11 +38,11 @@ public class MantleClientCommand {
   @SuppressWarnings("deprecation")
   public static void init() {
     // register arguments
-    // client commands are never sent anywhere, so their suggestions stay plain local providers
-    REGISTERED_BOOKS = (context, builder) ->
-      SuggestionContext.suggestResource(BookLoader.getAllBooks(), builder);
-    REGISTERED_BOOK_DOMAINS = (context, builder) ->
-      SuggestionContext.suggest(BookLoader.getAllBooks().stream().map(Identifier::getNamespace).distinct(), builder);
+    // since 26.4 client command suggestions are custom suggestions too, see clientSuggestions
+    REGISTERED_BOOKS = clientSuggestions((context, builder) ->
+      SuggestionContext.suggestResource(BookLoader.getAllBooks(), builder));
+    REGISTERED_BOOK_DOMAINS = clientSuggestions((context, builder) ->
+      SuggestionContext.suggest(BookLoader.getAllBooks().stream().map(Identifier::getNamespace).distinct(), builder));
 
     // source command suggestions
     // atlases are owned by the atlas manager since 1.21.9, keyed by the ID of their definition in the atlases folder
@@ -54,6 +61,29 @@ public class MantleClientCommand {
 
     // add command listener
     NeoForge.EVENT_BUS.addListener(MantleClientCommand::registerCommand);
+  }
+
+  /**
+   * Creates suggestions for a client command, computed on the client. Since 26.4 every suggestion in a command tree must be
+   * a custom suggestion. NeoForge sends "ask server" suggestions of client commands to the client command dispatcher, so a
+   * server only suggestion that does not need the server runs locally.
+   * @param provider  Suggestion provider, given the client command source
+   * @return  Suggestion provider for the command tree
+   */
+  @SuppressWarnings("unchecked")
+  public static SuggestionProvider<CommandSourceStack> clientSuggestions(SuggestionProvider<CommandSourceStack> provider) {
+    ServerOnlyCustomSuggestion suggestion = new ServerOnlyCustomSuggestion() {
+      @Override
+      public CompletableFuture<Suggestions> generate(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+        return provider.getSuggestions((CommandContext<CommandSourceStack>) (CommandContext<?>) context, builder);
+      }
+
+      @Override
+      public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+        return generate(context, builder);
+      }
+    };
+    return suggestion.toBrigadier();
   }
 
   /** Registers a sub command for the root Mantle client command */
