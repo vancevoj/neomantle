@@ -4,8 +4,8 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
@@ -83,26 +83,26 @@ public class BookCommand {
 
       .then(Commands.literal("export_images")
         // mantle book export_images <domain> [version]
-        .then(Commands.argument("domain", StringArgumentType.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
-          .then(Commands.argument("scale", IntegerArgumentType.integer(1, 16))
-            .executes(context -> exportDomainImages(context, IntegerArgumentType.getInteger(context, "scale"))))
+        .then(Commands.argument("domain", StringArgument.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
+          .then(Commands.argument("scale", IntegerArgument.integer(1, 16))
+            .executes(context -> exportDomainImages(context, IntegerArgument.getInteger(context, "scale"))))
           .executes(context -> exportDomainImages(context, DEFAULT_SCALE)))
         // mantle book export_images <domain> [version]
         .then(Commands.argument("id", IdentifierArgument.id()).suggests(MantleClientCommand.REGISTERED_BOOKS)
-          .then(Commands.argument("scale", IntegerArgumentType.integer(1, 16))
-            .executes(context -> exportImages(context, IntegerArgumentType.getInteger(context, "scale"))))
+          .then(Commands.argument("scale", IntegerArgument.integer(1, 16))
+            .executes(context -> exportImages(context, IntegerArgument.getInteger(context, "scale"))))
           .executes(context -> exportImages(context, DEFAULT_SCALE))))
 
       .then(Commands.literal("export_html")
         // mantle book export_html <domain> [version]
-        .then(Commands.argument("domain", StringArgumentType.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
-          .then(Commands.argument("version", StringArgumentType.word())
-            .executes(context -> exportDomainHtml(context, StringArgumentType.getString(context, "version"))))
+        .then(Commands.argument("domain", StringArgument.word()).suggests(MantleClientCommand.REGISTERED_BOOK_DOMAINS)
+          .then(Commands.argument("version", StringArgument.word())
+            .executes(context -> exportDomainHtml(context, StringArgument.getString(context, "version"))))
           .executes(context -> exportDomainHtml(context, DEFAULT_BOOK_VERSION)))
         // mantle book export_html <id> [version]
         .then(Commands.argument("id", IdentifierArgument.id()).suggests(MantleClientCommand.REGISTERED_BOOKS)
-          .then(Commands.argument("book_key", StringArgumentType.word())
-            .executes(context -> exportHTML(context, StringArgumentType.getString(context, "book_key"))))
+          .then(Commands.argument("book_key", StringArgument.word())
+            .executes(context -> exportHTML(context, StringArgument.getString(context, "book_key"))))
           .executes(context -> exportHTML(context, ""))));
   }
 
@@ -144,7 +144,7 @@ public class BookCommand {
    * @return  Integer return
    */
   private static int exportDomainImages(CommandContext<CommandSourceStack> context, int scale) {
-    String domain = StringArgumentType.getString(context, "domain");
+    String domain = StringArgument.getString(context, "domain");
     for (Identifier book : BookLoader.getAllBooks()) {
       if (domain.equals(book.getNamespace())) {
         int code = doExport(book, scale, false, DEFAULT_BOOK_VERSION);
@@ -174,7 +174,7 @@ public class BookCommand {
    * @return Integer return
    */
   private static int exportDomainHtml(CommandContext<CommandSourceStack> context, String version) {
-    String domain = StringArgumentType.getString(context, "domain");
+    String domain = StringArgument.getString(context, "domain");
     for (Identifier book : BookLoader.getAllBooks()) {
       if (domain.equals(book.getNamespace())) {
         int code = doExport(book, 2, true, book.getPath() + '_' + version);

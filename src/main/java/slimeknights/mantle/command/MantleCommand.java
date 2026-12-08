@@ -1,5 +1,8 @@
 package slimeknights.mantle.command;
 
+import net.minecraft.network.chat.Component;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.brigadier.Command;
 import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.CommandPermissionLevels;
@@ -110,5 +113,21 @@ public class MantleCommand {
    */
   public static boolean requiresDebugInfoOrOp(CommandSourceStack source, PermissionCheck reducedDebugLevel) {
     return !source.getLevel().getGameRules().get(GameRules.REDUCED_DEBUG_INFO) || reducedDebugLevel.check(source.permissions());
+  }
+
+  /** Error when debug info is reduced and the source lacks the permission */
+  private static final SimpleCommandExceptionType REDUCED_DEBUG_INFO = new SimpleCommandExceptionType(Component.translatable("command.mantle.reduced_debug_info"));
+
+  /**
+   * Wraps a command so it only runs if debug info is not reduced or the source has the permission. Since 26.4 command
+   * requirements can only check permissions (they are sent to clients), so the game rule is checked when the command runs.
+   */
+  public static Command<CommandSourceStack> debugInfoOrOp(PermissionCheck reducedDebugLevel, Command<CommandSourceStack> command) {
+    return context -> {
+      if (!requiresDebugInfoOrOp(context.getSource(), reducedDebugLevel)) {
+        throw REDUCED_DEBUG_INFO.create();
+      }
+      return command.run(context);
+    };
   }
 }

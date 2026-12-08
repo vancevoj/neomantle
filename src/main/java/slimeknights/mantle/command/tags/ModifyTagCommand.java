@@ -43,9 +43,9 @@ public class ModifyTagCommand {
     root
       .then(Action.ADD.build())
       .then(Action.REMOVE.build())
-      .then(Commands.literal("clear").requires(source -> MantleCommand.requiresDebugInfoOrOp(source, MantleCommand.PERMISSION_GAME_COMMANDS))
+      .then(Commands.literal("clear")
         .then(TagSourceArgument.argument().then(TagSourceArgument.tagArgument("tag")
-          .executes(context -> clear(context, TagSourceArgument.get(context))))));
+          .executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, context -> clear(context, TagSourceArgument.get(context)))))));
   }
 
   private enum Action {
@@ -54,11 +54,11 @@ public class ModifyTagCommand {
 
     /** Builds a command for this action */
     public ArgumentBuilder<CommandSourceStack, ?> build() {
-      return Commands.literal(name().toLowerCase(Locale.ROOT)).requires(source -> MantleCommand.requiresDebugInfoOrOp(source, MantleCommand.PERMISSION_GAME_COMMANDS))
+      return Commands.literal(name().toLowerCase(Locale.ROOT))
         .then(TagSourceArgument.argument()
           .then(TagSourceArgument.tagArgument("tag")
             .then(TagSourceArgument.entryArgument("entry")
-              .executes(context -> modify(context, TagSourceArgument.get(context), this)))));
+              .executes(MantleCommand.debugInfoOrOp(MantleCommand.PERMISSION_GAME_COMMANDS, context -> modify(context, TagSourceArgument.get(context), this))))));
     }
   }
 
