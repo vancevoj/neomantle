@@ -21,9 +21,9 @@ Neo Mantle is purpose built for Neo Tinkers', but it is a general purpose librar
 | **Blocks** | Retextured blocks that take the look of another block, inventory block entities with item syncing |
 | **Client** | Model loaders (retextured, fluid textured, NBT driven), render and screen helpers, tooltip keys and resource colors |
 
-## Minecraft 26.4 (in development)
+## Minecraft 26.4
 
-The port to Minecraft 26.4 is in development and not released yet. This branch has the newest work, which can be unstable.
+Neo Mantle for Minecraft 26.4. Download a release for the most stable version: every release is tested before it goes out, and reported bugs are fixed first. This branch always has the newest work, which can be ahead of the latest release.
 
 ## Download
 
