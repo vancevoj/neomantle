@@ -1,0 +1,70 @@
+name: Crash Report
+description: "The game crashes or won't start with Neo Mantle"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! Please [search existing issues](https://github.com/vancevoj/neomantle/issues?q=is%3Aissue) first, your crash may already be reported.
+
+        Neo Mantle is a library, so most crashes show up through a mod that depends on it (e.g. Neo Tinkers'). Please include that below.
+  - type: dropdown
+    id: minecraft-version
+    attributes:
+      label: Minecraft version
+      options:
+        - "1.21.1"
+        - "26.3"
+        - "26.4"
+    validations:
+      required: true
+  - type: input
+    id: neomantle-version
+    attributes:
+      label: Neo Mantle version
+      description: From the mods list or the jar name.
+    validations:
+      required: true
+  - type: input
+    id: neoforge-version
+    attributes:
+      label: NeoForge version
+    validations:
+      required: true
+  - type: textarea
+    id: dependent-mods
+    attributes:
+      label: Which mods using Neo Mantle were you running?
+      description: "The mods that depend on Neo Mantle, with their versions (e.g. Neo Tinkers' v40)."
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Crash report or log
+      description: "Upload your full `logs/latest.log` (and the file in `crash-reports/`, if there is one) to [mclo.gs](https://mclo.gs) and paste the link here, or drag the file into this box. Please send the whole file, not only the error."
+    validations:
+      required: true
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Mod list / modpack
+      description: List your other mods or link your modpack. Helps rule out conflicts.
+    validations:
+      required: false
+  - type: textarea
+    id: comments
+    attributes:
+      label: Anything else?
+      description: What you were doing when it crashed, or anything else that could help.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this isn't a duplicate
+          required: true
+        - label: I'm on the latest version of Neo Mantle
+          required: true
