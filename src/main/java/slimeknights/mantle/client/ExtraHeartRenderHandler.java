@@ -1,16 +1,20 @@
 package slimeknights.mantle.client;
 
+import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.Util;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.config.Config;
 import slimeknights.mantle.config.Config.HeartRenderer;
@@ -18,12 +22,10 @@ import slimeknights.mantle.config.Config.HeartRenderer;
 import java.util.Random;
 
 /**
- * Replacement for the vanilla {@code PLAYER_HEALTH} GUI layer, registered via {@code RegisterGuiLayersEvent}.
- * In 1.21 the old {@code RenderGuiOverlayEvent} cancel-and-redraw flow became a layer wrapper, which still draws the
- * vanilla layer when the config disables this renderer.
+ * Improved heart renderer which renders hearts above 10 as colors and properly renders max health in half hearts.
  */
-public class ExtraHeartRenderHandler implements LayeredDraw.Layer {
-  private static final ResourceLocation ICON_HEARTS = ResourceLocation.fromNamespaceAndPath(Mantle.modId, "textures/gui/extra_hearts.png");
+public class ExtraHeartRenderHandler {
+  private static final ResourceLocation ICON_HEARTS = Mantle.getResource("textures/gui/extra_hearts.png");
   /** Number of heart color variants */
   private static final int HEART_VARIANTS = 12;
   /** Number of heart color variants */
@@ -57,8 +59,6 @@ public class ExtraHeartRenderHandler implements LayeredDraw.Layer {
   private static final int ABSORPTION_CONTAINER = 234;
 
   private final Minecraft mc = Minecraft.getInstance();
-  /** Vanilla health layer, used when the renderer is disabled in the config */
-  private final LayeredDraw.Layer vanillaLayer;
   /** Offsets for each heart position */
   private final int[] offsets = new int[20];
 
@@ -72,41 +72,26 @@ public class ExtraHeartRenderHandler implements LayeredDraw.Layer {
   private long lastHealthTime = 0;
   private final Random rand = new Random();
 
-  /**
-   * Creates a new heart renderer
-   * @param vanillaLayer  Vanilla health layer, used when the renderer is disabled in the config
-   */
-  public ExtraHeartRenderHandler(LayeredDraw.Layer vanillaLayer) {
-    this.vanillaLayer = vanillaLayer;
-  }
-
   /* HUD */
 
   /**
-   * Renders the custom health bar as a replacement for the vanilla {@code PLAYER_HEALTH} GUI layer.
-   * @param graphics      Graphics instance
-   * @param deltaTracker  Frame delta tracker
+   * Event listener. Based off {@link net.minecraft.client.gui.Gui#renderHealthLevel(GuiGraphics)}
+   * @param event  Event instance
    */
-  @Override
-  public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+  @SubscribeEvent(priority = EventPriority.LOW)
+  public void renderHealthbar(RenderGuiLayerEvent.Pre event) {
     HeartRenderer renderer = Config.HEART_RENDERER.get();
-    if (renderer == HeartRenderer.DISABLE) {
-      // the wrapped vanilla layer does its own visibility checks
-      this.vanillaLayer.render(graphics, deltaTracker);
+    if (mc.options.hideGui || this.mc.gameMode == null || renderer == HeartRenderer.DISABLE || event.getName() != VanillaGuiLayers.PLAYER_HEALTH || !this.mc.gameMode.canHurtPlayer()) {
       return;
     }
-    // ensure its visible: gui shown, survival-style gamemode, and a player camera (mirrors the old shouldDrawSurvivalElements)
-    if (mc.options.hideGui || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) {
+    // ensure its visible
+    if (!(this.mc.getCameraEntity() instanceof Player player)) {
       return;
     }
-    Entity renderViewEnity = this.mc.getCameraEntity();
-    if (!(renderViewEnity instanceof Player player)) {
-      return;
-    }
-
+    
     this.mc.getProfiler().push("health");
 
-    // based on the top of Gui#renderPlayerHealth
+    // based on the top of Gui#renderHealthLevel
     int tickCount = this.mc.gui.getGuiTicks();
     int health = Mth.ceil(player.getHealth());
     boolean highlight = this.healthBlinkTime > tickCount && (this.healthBlinkTime - tickCount) / 3L % 2L == 1L;
@@ -131,13 +116,16 @@ public class ExtraHeartRenderHandler implements LayeredDraw.Layer {
     this.rand.setSeed(tickCount * 312871L);
 
     // setup window size
-    com.mojang.blaze3d.platform.Window window = this.mc.getWindow();
+    Window window = this.mc.getWindow();
     int left = window.getGuiScaledWidth() / 2 - 91;
-    int top = window.getGuiScaledHeight() - this.mc.gui.leftHeight;
+    int top = window.getGuiScaledHeight() - mc.gui.leftHeight;
 
     // grab max health as the max of it or the health we will display
     // cap it to 20, as this just determines heart count
-    int maxHealth = Math.max(Mth.ceil(player.getAttributeValue(Attributes.MAX_HEALTH)), Math.max(displayHealth, health));
+    int maxHealth = Math.max(Mth.ceil(player.getAttributeValue(Attributes.MAX_HEALTH)), health);
+    if (highlight && displayHealth > maxHealth) {
+      maxHealth = displayHealth;
+    }
     int absorb = Mth.ceil(player.getAbsorptionAmount());
 
     // make hearts bounce with regen
@@ -182,7 +170,8 @@ public class ExtraHeartRenderHandler implements LayeredDraw.Layer {
     // if we have less than a row of hearts, and at most 1 row of absorption,
     boolean compactAbsorption = showHearts < 10 && absorb <= 2 * (10 - showHearts);
 
-    // time to draw heart backgrounds (graphics is the layer render target)
+    // time to draw heart backgrounds
+    GuiGraphics graphics = event.getGuiGraphics();
 
     // render max health backgrounds
     int absorptionOffset = ROW_HEIGHT;
@@ -228,15 +217,17 @@ public class ExtraHeartRenderHandler implements LayeredDraw.Layer {
       renderHearts(graphics, left, top - absorptionOffset, absorpOffset, absorb, 10);
     }
 
-    // advance the shared HUD offset so layers drawn after us (food, armor, air) stack above the hearts,
-    // matching what vanilla's renderHealthLevel does. GuiGraphics.blit binds its own texture, so no manual
-    // RenderSystem state is needed, and because this layer replaces PLAYER_HEALTH there is no event to cancel/repost.
-    this.mc.gui.leftHeight += ROW_HEIGHT;
+    // prepare the GUI for the event
+    mc.gui.leftHeight += ROW_HEIGHT;
     if (!compactAbsorption && absorb > 0) {
-      this.mc.gui.leftHeight += absorptionOffset;
+      mc.gui.leftHeight += absorptionOffset;
     }
 
+    event.setCanceled(true);
+    RenderSystem.disableBlend();
     this.mc.getProfiler().pop();
+    //noinspection UnstableApiUsage  I do what I want (more accurately, we override the renderer but want to let others still respond in post)
+    NeoForge.EVENT_BUS.post(new RenderGuiLayerEvent.Post(graphics, event.getPartialTick(), event.getName(), event.getLayer()));
   }
 
   /** Computes the color U offset for a given heart index */
