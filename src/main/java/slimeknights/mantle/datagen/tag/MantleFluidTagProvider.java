@@ -20,7 +20,7 @@ import static slimeknights.mantle.datagen.MantleTags.Fluids.WATER;
 @Internal
 public class MantleFluidTagProvider extends FluidTagsProvider {
   public MantleFluidTagProvider(PackOutput output, CompletableFuture<Provider> holders) {
-    super(output, holders,  Mantle.modId);
+    super(output, holders);
   }
 
   @Override

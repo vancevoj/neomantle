@@ -43,12 +43,12 @@ import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -142,8 +142,8 @@ public class ClientEvents {
 
   @SubscribeEvent
   static void commonSetup(FMLCommonSetupEvent event) {
-    NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderGuiLayerEvent.Post.class, ClientEvents::renderOffhandAttackIndicator);
-    NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderGuiLayerEvent.Post.class, ClientEvents::renderGaugeTooltip);
+    NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderHudLayerEvent.Post.class, ClientEvents::renderOffhandAttackIndicator);
+    NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderHudLayerEvent.Post.class, ClientEvents::renderGaugeTooltip);
   }
 
   /**
@@ -152,7 +152,7 @@ public class ClientEvents {
    * which took over heart rendering by cancelling and redrawing the vanilla hearts.
    */
   @SubscribeEvent
-  static void registerGuiLayers(RegisterGuiLayersEvent event) {
+  static void registerGuiLayers(RegisterHudLayersEvent event) {
     ExtraHeartRenderHandler.register(event);
   }
 
@@ -169,7 +169,7 @@ public class ClientEvents {
   private static final Identifier HOTBAR_ATTACK_INDICATOR_PROGRESS = Identifier.withDefaultNamespace("hud/hotbar_attack_indicator_progress");
 
   // registered with the game bus
-  private static void renderOffhandAttackIndicator(RenderGuiLayerEvent.Post event) {
+  private static void renderOffhandAttackIndicator(RenderHudLayerEvent.Post event) {
     // must have the HUD shown, have a player, not be in spectator, and have the indicator enabled
     // the layer post event still fires when the HUD is hidden (F1), so check that ourselves
     Minecraft minecraft = Minecraft.getInstance();
@@ -182,8 +182,8 @@ public class ClientEvents {
     // only care about hotbar and crosshair
     Identifier overlay = event.getName();
     // will be true for hotbar, false for crosshair
-    boolean isHotbar = VanillaGuiLayers.HOTBAR.equals(overlay);
-    if (!isHotbar && !VanillaGuiLayers.CROSSHAIR.equals(overlay)) {
+    boolean isHotbar = VanillaHudLayers.HOTBAR.equals(overlay);
+    if (!isHotbar && !VanillaHudLayers.CROSSHAIR.equals(overlay)) {
       return;
     }
 
@@ -242,8 +242,8 @@ public class ClientEvents {
 
 
   /** Renders the tooltip when targeting the gauge block */
-  private static void renderGaugeTooltip(RenderGuiLayerEvent.Post event) {
-    if (!VanillaGuiLayers.CROSSHAIR.equals(event.getName())) {
+  private static void renderGaugeTooltip(RenderHudLayerEvent.Post event) {
+    if (!VanillaHudLayers.CROSSHAIR.equals(event.getName())) {
       return;
     }
     // must have the HUD shown and not be in a screen, though chat is fine
