@@ -24,6 +24,7 @@ import net.neoforged.neoforge.transfer.item.ItemUtil;
 import slimeknights.mantle.block.entity.INameableMenuProvider;
 import slimeknights.mantle.block.entity.InventoryBlockEntity;
 import slimeknights.mantle.inventory.BaseContainerMenu;
+import slimeknights.mantle.inventory.ExtraDataMenuProvider;
 
 import javax.annotation.Nullable;
 
@@ -48,7 +49,7 @@ public abstract class InventoryBlock extends Block implements EntityBlock {
     if (!world.isClientSide()) {
       MenuProvider container = this.getMenuProvider(world.getBlockState(pos), world, pos);
       if (container != null && player instanceof ServerPlayer serverPlayer) {
-        serverPlayer.openMenu(container, pos);
+        ExtraDataMenuProvider.openMenu(serverPlayer, container, pos);
         if (player.containerMenu instanceof BaseContainerMenu<?> menu) {
           menu.syncOnOpen(serverPlayer);
         }

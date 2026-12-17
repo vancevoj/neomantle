@@ -12,9 +12,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.GuiLayer;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.gui.HudLayer;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.config.Config;
 import slimeknights.mantle.config.Config.HeartRenderer;
@@ -22,11 +22,11 @@ import slimeknights.mantle.config.Config.HeartRenderer;
 import java.util.Random;
 
 /**
- * Replacement for the vanilla {@code PLAYER_HEALTH} GUI layer, registered via {@link #register(RegisterGuiLayersEvent)}.
+ * Replacement for the vanilla {@code PLAYER_HEALTH} GUI layer, registered via {@link #register(RegisterHudLayersEvent)}.
  * In 1.21 the old {@code RenderGuiOverlayEvent} cancel-and-redraw flow became a layer replacement.
  * This is a HUD layer, it must never be registered on the event bus.
  */
-public class ExtraHeartRenderHandler implements GuiLayer {
+public class ExtraHeartRenderHandler implements HudLayer {
   private static final Identifier ICON_HEARTS = Identifier.fromNamespaceAndPath(Mantle.modId, "textures/gui/extra_hearts.png");
   /** Width and height of {@link #ICON_HEARTS} */
   private static final int TEXTURE_SIZE = 256;
@@ -64,7 +64,7 @@ public class ExtraHeartRenderHandler implements GuiLayer {
 
   private final Minecraft mc = Minecraft.getInstance();
   /** Vanilla health layer, drawn instead of the custom hearts when the renderer is disabled in the config */
-  private final GuiLayer vanillaLayer;
+  private final HudLayer vanillaLayer;
   /** Offsets for each heart position */
   private final int[] offsets = new int[20];
 
@@ -82,17 +82,17 @@ public class ExtraHeartRenderHandler implements GuiLayer {
    * Creates a new heart renderer
    * @param vanillaLayer  Vanilla health layer, used when the renderer is disabled in the config
    */
-  public ExtraHeartRenderHandler(GuiLayer vanillaLayer) {
+  public ExtraHeartRenderHandler(HudLayer vanillaLayer) {
     this.vanillaLayer = vanillaLayer;
   }
 
   /**
    * Registers the heart renderer in place of the vanilla {@code PLAYER_HEALTH} GUI layer.
-   * Call from a {@link RegisterGuiLayersEvent} listener on the mod bus.
+   * Call from a {@link RegisterHudLayersEvent} listener on the mod bus.
    * The vanilla layer is wrapped rather than discarded so it still draws when the config disables this renderer.
    */
-  public static void register(RegisterGuiLayersEvent event) {
-    event.wrapLayer(VanillaGuiLayers.PLAYER_HEALTH, ExtraHeartRenderHandler::new);
+  public static void register(RegisterHudLayersEvent event) {
+    event.wrapLayer(VanillaHudLayers.PLAYER_HEALTH, ExtraHeartRenderHandler::new);
   }
 
   /* HUD */

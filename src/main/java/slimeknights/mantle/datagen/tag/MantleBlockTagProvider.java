@@ -16,7 +16,7 @@ import static slimeknights.mantle.datagen.MantleTags.Blocks.GAUGE_TANKS;
 @Internal
 public class MantleBlockTagProvider extends BlockTagsProvider {
   public MantleBlockTagProvider(PackOutput output, CompletableFuture<Provider> holders) {
-    super(output, holders,  Mantle.modId);
+    super(output, holders);
   }
 
   @Override

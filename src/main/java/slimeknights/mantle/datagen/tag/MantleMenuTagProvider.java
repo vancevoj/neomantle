@@ -15,7 +15,7 @@ import java.util.concurrent.CompletableFuture;
 @Internal
 public class MantleMenuTagProvider extends BuiltinRegistryTagProvider<MenuType<?>> {
   public MantleMenuTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookupProvider) {
-    super(packOutput, BuiltInRegistries.MENU, lookupProvider, Mantle.modId);
+    super(packOutput, BuiltInRegistries.MENU, lookupProvider);
   }
 
   @Override

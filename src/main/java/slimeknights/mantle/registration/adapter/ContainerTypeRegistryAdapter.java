@@ -4,7 +4,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 
 @SuppressWarnings("unused")
 public class ContainerTypeRegistryAdapter extends RegistryAdapter<MenuType<?>> {
@@ -25,7 +25,7 @@ public class ContainerTypeRegistryAdapter extends RegistryAdapter<MenuType<?>> {
    * @param <C>      Container type
    * @return  Registry object containing the container type
    */
-  public <C extends AbstractContainerMenu> MenuType<C> registerType(IContainerFactory<C> factory, String name) {
+  public <C extends AbstractContainerMenu> MenuType<C> registerType(ExtendedMenuSupplier<C> factory, String name) {
     return register(IMenuTypeExtension.create(factory), name);
   }
 }

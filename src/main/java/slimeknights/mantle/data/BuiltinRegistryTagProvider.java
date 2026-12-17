@@ -19,8 +19,8 @@ import java.util.function.Function;
 public abstract class BuiltinRegistryTagProvider<T> extends TagsProvider<T> {
   private final Function<T,ResourceKey<T>> keyExtractor;
 
-  public BuiltinRegistryTagProvider(PackOutput packOutput, Registry<T> registry, CompletableFuture<Provider> lookupProvider, String modId) {
-    super(packOutput, registry.key(), lookupProvider, modId);
+  public BuiltinRegistryTagProvider(PackOutput packOutput, Registry<T> registry, CompletableFuture<Provider> lookupProvider) {
+    super(packOutput, registry.key(), lookupProvider);
     this.keyExtractor = value -> registry.getResourceKey(value).orElseThrow(() -> new IllegalArgumentException("Value " + value + " is not registered in " + registry.key().identifier()));
   }
 

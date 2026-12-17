@@ -13,8 +13,6 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.FontContext;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import org.joml.Vector2f;
@@ -78,12 +76,7 @@ public abstract class BookElement {
   public void renderToolTip(GuiGraphicsExtractor graphics, Font fontRenderer, ItemStack stack, int x, int y) {
     List<Component> list = stack.getTooltipLines(Item.TooltipContext.of(this.mc.level), this.mc.player, this.mc.options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL);
 
-    Font font = IClientItemExtensions.of(stack).getFont(stack, FontContext.TOOLTIP);
-    if (font == null) {
-      font = fontRenderer;
-    }
-
-    this.drawTooltip(graphics, list, x, y, font);
+    this.drawTooltip(graphics, list, x, y, fontRenderer);
   }
 
 

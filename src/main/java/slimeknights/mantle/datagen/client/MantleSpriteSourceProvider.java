@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture;
 @Internal
 public class MantleSpriteSourceProvider extends SpriteSourceProvider {
   public MantleSpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-    super(output, lookupProvider, Mantle.modId);
+    super(output, lookupProvider);
   }
 
   @Override

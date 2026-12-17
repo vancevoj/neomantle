@@ -222,10 +222,10 @@ public class Mantle {
 
   /** Adds providers for server data, called for both server and client data runs */
   private static void addServerProviders(GatherDataEvent event) {
-    event.createProvider(MantleBlockTagProvider::new);
-    event.createProvider(MantleFluidTagProvider::new);
-    event.createProvider(MantleMenuTagProvider::new);
-    event.createProvider(MantleFluidTransferProvider::new);
+    event.addProvider(MantleBlockTagProvider::new);
+    event.addProvider(MantleFluidTagProvider::new);
+    event.addProvider(MantleMenuTagProvider::new);
+    event.addProvider(MantleFluidTransferProvider::new);
   }
 
   /** Gathers data for a server data run */
@@ -236,8 +236,8 @@ public class Mantle {
   /** Gathers data for a client data run. Like NeoForge, client runs generate both client and server data so a single run covers everything. */
   private void gatherClientData(final GatherDataEvent.Client event) {
     addServerProviders(event);
-    event.createProvider(MantleFluidTooltipProvider::new);
-    event.createProvider(MantleSpriteSourceProvider::new);
+    event.addProvider(MantleFluidTooltipProvider::new);
+    event.addProvider(MantleSpriteSourceProvider::new);
   }
 
   /**

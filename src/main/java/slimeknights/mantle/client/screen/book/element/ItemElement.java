@@ -10,8 +10,6 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.FontContext;
 import org.joml.Matrix3x2fStack;
 import slimeknights.mantle.client.book.action.StringActionProcessor;
 
@@ -108,9 +106,7 @@ public class ItemElement extends SizedBookElement {
 
       ItemStack stack = this.itemCycle.get(this.currentItem);
       graphics.item(stack, 0, 0);
-      Font font = IClientItemExtensions.of(stack).getFont(stack, FontContext.TOOLTIP);
-      if (font == null) font = mc.font;
-      graphics.itemDecorations(font, stack, 0, 0);
+      graphics.itemDecorations(mc.font, stack, 0, 0);
 
       matrices.popMatrix();
     }
