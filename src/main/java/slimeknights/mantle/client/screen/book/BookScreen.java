@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.font.FontManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientAdvancements;
 import net.minecraft.client.renderer.GameRenderer;
@@ -114,11 +113,21 @@ public class BookScreen extends Screen {
     this.openPage(book.findPageNumber(page, this.advancementCache));
   }
 
+  /**
+   * Creates a font that draws everything with the given font, like the main font does with the default one.
+   * The glyphs come from the main font instead of {@link Minecraft#fontManager}, which some modpacks leave empty (neotinkers #50),
+   * and the font stays valid after resource reloads.
+   * @param font  Font to use in place of the default font
+   */
+  private static Font createReplacedFont(ResourceLocation font) {
+    Font base = Minecraft.getInstance().font;
+    return new Font(rl -> base.getFontSet(font), false);
+  }
+
   /** Gets the alt Minecraft font */
   public static Font getAltFont() {
     if (altFont == null) {
-      FontManager resourceManager = Minecraft.getInstance().fontManager;
-      altFont = new Font(rl -> resourceManager.fontSets.get(Minecraft.ALT_FONT), false);
+      altFont = createReplacedFont(Minecraft.ALT_FONT);
     }
     return altFont;
   }
@@ -126,8 +135,7 @@ public class BookScreen extends Screen {
   /** Gets the uniform version of the Minecraft font */
   public static Font getUniformFont() {
     if (uniformFont == null) {
-      FontManager resourceManager = Minecraft.getInstance().fontManager;
-      uniformFont = new Font(rl -> resourceManager.fontSets.get(Minecraft.UNIFORM_FONT), false);
+      uniformFont = createReplacedFont(Minecraft.UNIFORM_FONT);
     }
     return uniformFont;
   }
