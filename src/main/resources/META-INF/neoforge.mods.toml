@@ -2,6 +2,9 @@ modLoader="javafml"
 loaderVersion="${loader_range}"
 issueTrackerURL="https://github.com/vancevoj/Mantle/issues"
 license="MIT"
+# Neo Mantle logo, shown in the mod list
+logoFile="neomantle_logo.png"
+logoBlur=false
 
 [[mods]]
     modId="mantle"
