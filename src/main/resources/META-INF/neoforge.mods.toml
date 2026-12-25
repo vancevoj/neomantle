@@ -1,5 +1,9 @@
 issueTrackerURL="https://github.com/vancevoj/Mantle/issues"
 license="MIT"
+# Neo Mantle logo: banner in the mod details, icon in the mod list
+bannerFile="neomantle_logo.png"
+iconFile="neomantle_logo.png"
+iconBlur=false
 
 [[mods]]
     modId="mantle"
