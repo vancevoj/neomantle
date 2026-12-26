@@ -13,8 +13,10 @@ plugins {
 }
 
 group = 'slimeknights.mantle'
-// version = <mc>-<upstream Mantle version>-v<fork version>, e.g. 1.21.1-1.21.0-v1.0
-version = "${minecraft_version}-${mod_version}-v${fork_version}"
+// version = <mc>-v<fork version>, e.g. 1.21.1-v32 (jar name); the mod version NeoForge sees keeps the upstream Mantle version,
+// <mc>-<upstream Mantle version>-v<fork version>, because mods check Neo Mantle versions like [1.21.1-1.21.0-v1.28,)
+version = "${minecraft_version}-v${fork_version}"
+def modVersion = "${minecraft_version}-${mod_version}-v${fork_version}"
 base {
     archivesName = 'NeoMantle'
 }
@@ -89,7 +91,7 @@ dependencies {
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
-        version        : version,
+        version        : modVersion,
         mod_version    : mod_version,
         fork_version   : fork_version,
         loader_range   : loader_range,
@@ -111,7 +113,7 @@ tasks.named('jar', Jar).configure {
                 "Specification-Vendor"    : "Slime Knights",
                 "Specification-Version"   : "1",
                 "Implementation-Title"    : project.name,
-                "Implementation-Version"  : "${version}",
+                "Implementation-Version"  : modVersion,
                 "Implementation-Vendor"   : "Slime Knights"
         ])
     }
