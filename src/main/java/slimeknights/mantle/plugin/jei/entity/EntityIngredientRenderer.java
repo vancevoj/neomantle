@@ -19,6 +19,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.joml.Vector2f;
@@ -124,9 +126,8 @@ public class EntityIngredientRenderer implements IIngredientRenderer<EntityIngre
     }
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public List<Component> getTooltip(EntityIngredient.EntityInput ingredient, TooltipFlag flag) {
+  public List<Component> getTooltip(EntityIngredient.EntityInput ingredient, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     EntityType<?> type = ingredient.type();
     List<Component> tooltip = new ArrayList<>();
     tooltip.add(type.getDescription());
@@ -136,9 +137,8 @@ public class EntityIngredientRenderer implements IIngredientRenderer<EntityIngre
     return tooltip;
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public void getTooltip(ITooltipBuilder tooltip, EntityInput ingredient, TooltipFlag flag) {
+  public void getTooltip(ITooltipBuilder tooltip, EntityInput ingredient, TooltipContext context, @Nullable Player player, TooltipFlag flag) {
     EntityType<?> type = ingredient.type();
     tooltip.add(type.getDescription());
     if (flag.isAdvanced()) {

@@ -89,10 +89,9 @@ configurations {
 dependencies {
     // javax.annotation no longer comes in transitively with Guava
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
-    // JEI integration lives in slimeknights.mantle.plugin
+    // JEI integration lives in slimeknights.mantle.plugin, compiled against only
     compileOnly "mezz.jei:jei-${jei_minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${jei_minecraft_version}-neoforge-api:${jei_version}"
-    // no JEI at runtime until JEI is out for 26.4
 }
 
 tasks.named('processResources', ProcessResources).configure {
